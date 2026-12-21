@@ -1,6 +1,6 @@
 # Pass: data model and folder plan
 
-Direction chosen: the rail. Built so far: stage 2 (design tokens, shared components, sample data, rules and saving) stage 3 (floor plan and taking orders) stage 4 (kitchen screen and live sync between tabs) and stage 5 (order board and online orders).
+Direction chosen: the rail. Built so far: stage 2 (design tokens, shared components, sample data, rules and saving) stage 3 (floor plan and taking orders) stage 4 (kitchen screen and live sync between tabs) stage 5 (order board and online orders) and stage 6 (billing and receipts).
 
 ## Main idea
 
@@ -144,6 +144,9 @@ Every save tells the other tabs, which then load the saved data again. A tab als
 
 ## Money rules
 
+- Discount, tip and split lock as soon as the first payment is taken. Payments cannot be undone.
+- A split is saved with the order, so a part-paid table survives a refresh. Changing the food clears it.
+- A tip is never taxed. A discount cannot be more than the food.
 - Each tax is rounded once per bill to the nearest paisa.
 - Equal split: leftover paise go one each to the first payers. ₹100 split three ways is ₹33.34, ₹33.33, ₹33.33.
 - Split by item: discount and tax are shared in proportion, with leftover paise given to the largest remainders, so the parts always equal the total.

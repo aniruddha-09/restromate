@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Button } from "@/components/button";
 import { TicketFrame } from "@/components/ticket";
-import { nextStep, orderTotal, promisedAt } from "@/domain/board";
+import { awaitsPayment, nextStep, orderTotal, promisedAt } from "@/domain/board";
 import { formatTime, orderTitle, typeNames } from "@/domain/describe";
 import { formatMoney } from "@/domain/money";
 import { orderStatus } from "@/domain/status";
@@ -74,8 +74,15 @@ export function BoardTicket({ db, order, now }: { db: Database; order: Order; no
             {button}
           </Button>
         )}
-        {!step && !order.closed && (
-          <p className="font-semibold">{order.billRequestedAt === null ? "Not paid yet" : "Waiting for the bill"}</p>
+        {awaitsPayment(order) && (
+          <Link
+            href={`/billing/${order.id}`}
+            draggable={false}
+            aria-label={`Take payment, ${title}`}
+            className="flex min-h-11 items-center justify-center rounded-control border-2 border-ink text-xl font-bold hover:bg-steel-light"
+          >
+            {order.billRequestedAt === null ? "Take payment" : "Bill requested, take payment"}
+          </Link>
         )}
       </div>
     </TicketFrame>

@@ -40,6 +40,11 @@ export function nextStep(order: Order): Step | null {
   }
 }
 
+/** Served and unpaid: the cashier is next. */
+export function awaitsPayment(order: Order): boolean {
+  return columnOf(order) === "served";
+}
+
 const before = { cooking: "new", ready: "cooking", served: "ready" } as const;
 const names: Record<Column, string> = {
   new: "New", cooking: "Cooking", ready: "Ready", served: "Served", paid: "Paid",

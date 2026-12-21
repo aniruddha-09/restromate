@@ -8,12 +8,11 @@ import { Button } from "./button";
 import { Icon } from "./icon";
 import { ScreenState, TicketSkeleton } from "./screen-state";
 
-// Each role joins this list when its screen is built.
 const roles = [
   { href: "/orders", name: "Manager" },
   { href: "/tables", name: "Waiter" },
   { href: "/kitchen", name: "Kitchen" },
-  { href: "/parts", name: "Parts" },
+  { href: "/billing", name: "Cashier" },
 ];
 
 /** The frame around every screen: header, steel rail, and the loading and error states. */
@@ -38,7 +37,7 @@ export function Screen({
 
   return (
     <>
-      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-ink px-4 pt-3 pb-3 text-paper sm:px-8">
+      <header className="flex flex-wrap print:hidden items-center justify-between gap-x-6 gap-y-2 bg-ink px-4 pt-3 pb-3 text-paper sm:px-8">
         <div className="flex min-w-0 items-center gap-2">
           {back && (
             <Link href={back.href} aria-label={back.label} className="-ml-2 grid size-12 shrink-0 place-items-center text-3xl">
@@ -58,7 +57,7 @@ export function Screen({
                 <Link
                   key={role.href}
                   href={role.href}
-                  aria-current={pathname === role.href ? "page" : undefined}
+                  aria-current={pathname.startsWith(role.href) ? "page" : undefined}
                   className="flex min-h-11 items-center px-2 font-semibold sm:px-3 underline-offset-8 aria-[current=page]:underline aria-[current=page]:decoration-3"
                 >
                   {role.name}
@@ -71,7 +70,7 @@ export function Screen({
           </div>
         )}
       </header>
-      <div className="rail relative z-10 h-4 sm:h-6" />
+      <div className="rail relative z-10 h-4 print:hidden sm:h-6" />
       <main>
         {status === "loading" && (
           <div role="status" className="grid grid-cols-[repeat(auto-fill,minmax(14.5rem,1fr))] gap-4 px-4 sm:px-8">

@@ -1,6 +1,6 @@
-import { calculateBill } from "./billing";
+import { billShares, calculateBill, splitByItem } from "./billing";
 import { canChangeStatus } from "./status";
-import type { Database, Id, ItemStatus, Order, OrderItem, Paise, Payment, Time } from "./types";
+import type { Database, Discount, Id, ItemStatus, Order, OrderItem, Paise, Payment, Split, Time } from "./types";
 
 /** A rule was broken. The message is written for staff to read. */
 export class RuleError extends Error {}
@@ -41,7 +41,10 @@ function closeIfSettled(db: Database, order: Order, now: Time): Database {
     order.payments.length > 0 &&
     calculateBill(order).due === 0 &&
     live.every((i) => i.status === "served");
-  if (!settled) return replaceOrder(db, order);
+  return settled ? closeOrder(db, order, now) : replaceOrder(db, order);
+}
+
+function closeOrder(db: Database, order: Order, now: Time): Database {
   const next = replaceOrder(db, { ...order, closed: { reason: "paid", at: now } });
   return {
     ...next,
@@ -126,6 +129,8 @@ export function sendToKitchen(db: Database, orderId: Id, ctx: Context): Database
   return replaceOrder(db, {
     ...order,
     billRequestedAt: null,
+    // Who pays for what has to be decided again once the food changes.
+    split: undefined,
     rounds: [...order.rounds, round],
     items: order.items.map((i) =>
       i.status === "draft" ? { ...i, status: "new", roundId: round.id } : i,
@@ -164,6 +169,7 @@ export function removeItem(db: Database, orderId: Id, itemId: Id): Database {
   }
   return replaceOrder(db, {
     ...order,
+    split: undefined,
     items: order.items.map((i) => (i === item ? { ...i, status: "cancelled" } : i)),
   });
 }
@@ -184,9 +190,60 @@ export function requestBill(db: Database, orderId: Id, ctx: Context): Database {
   return replaceOrder(db, { ...order, billRequestedAt: ctx.now });
 }
 
+export interface BillChange {
+  discount?: Discount | null;
+  tip?: Paise;
+  /** Null goes back to one person paying everything. */
+  split?: Split | null;
+}
+
+/** Discount, tip and split can change only until the first payment is taken. */
+export function adjustBill(db: Database, orderId: Id, change: BillChange): Database {
+  const order = openOrder(db, orderId);
+  if (order.payments.length > 0) {
+    throw new RuleError("A payment has been taken, so this bill is locked.");
+  }
+  const { discount, tip, split } = change;
+  if (discount) {
+    const value = discount.kind === "percent" ? discount.basisPoints : discount.amount;
+    const most = discount.kind === "percent" ? 10_000 : calculateBill(order).subtotal;
+    if (!Number.isSafeInteger(value) || value < 0) throw new RuleError("Enter a discount of zero or more.");
+    if (value > most) throw new RuleError("The discount is more than the bill.");
+  }
+  if (tip !== undefined && (!Number.isSafeInteger(tip) || tip < 0)) {
+    throw new RuleError("Enter a tip of zero or more.");
+  }
+  if (split?.kind === "equal" && !(Number.isInteger(split.people) && split.people >= 2 && split.people <= 20)) {
+    throw new RuleError("Split between 2 and 20 people.");
+  }
+  if (split?.kind === "items") {
+    try {
+      splitByItem(calculateBill(order), split.shares);
+    } catch {
+      throw new RuleError("Every item needs someone to pay for it.");
+    }
+  }
+  return replaceOrder(db, {
+    ...order,
+    discount: discount === undefined ? order.discount : discount,
+    tip: tip ?? order.tip,
+    split: split === undefined ? order.split : (split ?? undefined),
+  });
+}
+
+/** Closes a bill that a discount has brought down to nothing. */
+export function closeFreeBill(db: Database, orderId: Id, ctx: Context): Database {
+  const order = openOrder(db, orderId);
+  const bill = calculateBill(order);
+  if (bill.items.length === 0) throw new RuleError("There is nothing to bill yet.");
+  if (bill.due > 0) throw new RuleError("There is still an amount to pay.");
+  if (hasUnservedFood(order)) throw new RuleError("Some food has not been served yet.");
+  return closeOrder(db, order, ctx.now);
+}
+
 export function recordPayment(
   db: Database,
-  input: { orderId: Id; method: Payment["method"]; amount: Paise; cashReceived?: Paise },
+  input: { orderId: Id; method: Payment["method"]; amount: Paise; cashReceived?: Paise; person?: number },
   ctx: Context,
 ): Database {
   const order = openOrder(db, input.orderId);
@@ -201,6 +258,13 @@ export function recordPayment(
     throw new RuleError("Enter an amount to pay.");
   }
   if (input.amount > due) throw new RuleError("This is more than the amount due.");
+  const shares = billShares(order);
+  if (shares) {
+    const share = shares[input.person ?? -1];
+    if (!share) throw new RuleError("Choose whose share this is.");
+    if (share.payment) throw new RuleError("This share is already paid.");
+    if (share.amount !== input.amount) throw new RuleError("The bill has changed. Check this share again.");
+  }
   if (input.method === "cash" && (input.cashReceived ?? 0) < input.amount) {
     throw new RuleError("The cash received is less than the amount to pay.");
   }
@@ -210,6 +274,7 @@ export function recordPayment(
     amount: input.amount,
     cashReceived: input.method === "cash" ? (input.cashReceived ?? null) : null,
     paidAt: ctx.now,
+    ...(shares ? { person: input.person } : {}),
   };
   return closeIfSettled(db, { ...order, payments: [...order.payments, payment] }, ctx.now);
 }
@@ -302,6 +367,7 @@ export function joinTables(db: Database, tableId: Id, otherId: Id): Database {
       .sort((a, b) => a.sentAt - b.sentAt)
       .map((r, index) => ({ ...r, number: index + 1 })),
     tip: order.tip + second.tip,
+    split: undefined,
     createdAt: Math.min(order.createdAt, second.createdAt),
     billRequestedAt:
       order.billRequestedAt !== null && second.billRequestedAt !== null

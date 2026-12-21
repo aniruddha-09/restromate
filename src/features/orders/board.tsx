@@ -4,8 +4,9 @@ import {
   DndContext, DragOverlay, MouseSensor, TouchSensor, pointerWithin, useDraggable, useDroppable,
   useSensor, useSensors,
 } from "@dnd-kit/core";
+import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import { advanceOrder, columnOf, columns, nextStep, type Column } from "@/domain/board";
+import { advanceOrder, awaitsPayment, columnOf, columns, nextStep, type Column } from "@/domain/board";
 import { orderTitle } from "@/domain/describe";
 import type { Database, Id, Order } from "@/domain/types";
 import { useApp, useNow } from "@/store/provider";
@@ -31,6 +32,7 @@ export function useAdvance(db: Database) {
 }
 
 export function Board({ db, orders }: { db: Database; orders: Order[] }) {
+  const router = useRouter();
   const now = useNow();
   const advance = useAdvance(db);
   const [dragging, setDragging] = useState<Id | null>(null);
@@ -40,7 +42,7 @@ export function Board({ db, orders }: { db: Database; orders: Order[] }) {
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
   );
   const held = orders.find((o) => o.id === dragging);
-  const target = held && nextStep(held)?.to;
+  const target = held && (awaitsPayment(held) ? "paid" : nextStep(held)?.to);
 
   const inColumn = (column: Column) => {
     const list = orders.filter((o) => columnOf(o) === column);
@@ -59,7 +61,10 @@ export function Board({ db, orders }: { db: Database; orders: Order[] }) {
       onDragEnd={({ active, over }) => {
         setDragging(null);
         const order = orders.find((o) => o.id === active.id);
-        if (order && over && over.id !== columnOf(order)) advance(order, over.id as Column);
+        if (!order || !over || over.id === columnOf(order)) return;
+        // Only a payment can move an order to Paid, so the cashier screen takes over.
+        if (over.id === "paid" && awaitsPayment(order)) router.push(`/billing/${order.id}`);
+        else advance(order, over.id as Column);
       }}
     >
       <div className="overflow-x-auto px-4 pb-8 sm:px-8">
@@ -111,7 +116,7 @@ function BoardColumn({ column, count, isTarget, children }: { column: Column; co
 
 function DraggableTicket({ db, order, now }: { db: Database; order: Order; now: number }) {
   // The button on each ticket does the same job, so dragging can stay mouse and touch only.
-  const { setNodeRef, listeners, isDragging } = useDraggable({ id: order.id, disabled: nextStep(order) === null });
+  const { setNodeRef, listeners, isDragging } = useDraggable({ id: order.id, disabled: nextStep(order) === null && !awaitsPayment(order) });
   return (
     <li
       ref={setNodeRef}

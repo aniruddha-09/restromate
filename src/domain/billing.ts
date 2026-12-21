@@ -1,6 +1,6 @@
 import { config } from "@/config";
 import { allocate, percentOf } from "./money";
-import type { Discount, Id, Order, OrderItem, Paise } from "./types";
+import type { Discount, ItemShare, Order, OrderItem, Paise, Payment } from "./types";
 
 export interface Bill {
   items: OrderItem[];
@@ -41,9 +41,6 @@ export function splitEqually(total: Paise, people: number): Paise[] {
   return allocate(total, Array<number>(people).fill(1));
 }
 
-/** For each person, how many of each item (by item id) they are paying for. */
-export type ItemShare = Record<Id, number>;
-
 /** Discount, tax and tip follow the value of each person's items. */
 export function splitByItem(bill: Bill, people: readonly ItemShare[]): Paise[] {
   for (const item of bill.items) {
@@ -56,4 +53,29 @@ export function splitByItem(bill: Bill, people: readonly ItemShare[]): Paise[] {
     bill.items.reduce((sum, item) => sum + item.unitPrice * (share[item.id] ?? 0), 0),
   );
   return allocate(bill.total, weights);
+}
+
+export interface Share {
+  amount: Paise;
+  payment: Payment | undefined;
+}
+
+/** What each person owes on a split bill, or null if the bill is not split. */
+export function billShares(order: Order): Share[] | null {
+  if (!order.split) return null;
+  const bill = calculateBill(order);
+  const amounts =
+    order.split.kind === "equal"
+      ? splitEqually(bill.total, order.split.people)
+      : splitByItem(bill, order.split.shares);
+  return amounts.map((amount, person) => ({
+    amount,
+    payment: order.payments.find((p) => p.person === person),
+  }));
+}
+
+/** Round amounts a guest is likely to hand over, starting with the exact amount. */
+export function cashSuggestions(amount: Paise): Paise[] {
+  const roundUp = (rupees: number) => Math.ceil(amount / (rupees * 100)) * rupees * 100;
+  return [...new Set([amount, roundUp(10), roundUp(100), roundUp(500)])];
 }

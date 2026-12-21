@@ -12,6 +12,16 @@ export function formatMoney(amount: Paise): string {
   return (amount % 100 === 0 ? whole : exact).format(amount / 100);
 }
 
+/**
+ * Reads what someone typed, such as "1,732.5", as whole paise. Null if it is not
+ * an amount. Works on the digits, so no decimal rounding can creep in.
+ */
+export function parseMoney(text: string): Paise | null {
+  const match = /^(\d{1,8})(?:\.(\d{0,2}))?$/.exec(text.replaceAll(",", "").trim());
+  if (!match) return null;
+  return Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
+}
+
 export function percentOf(amount: Paise, basisPoints: number): Paise {
   return Math.round((amount * basisPoints) / 10_000);
 }

@@ -52,6 +52,11 @@ export type Discount =
   | { kind: "percent"; basisPoints: number }
   | { kind: "amount"; amount: Paise };
 
+/** For each person, how many of each item (by item id) they are paying for. */
+export type ItemShare = Record<Id, number>;
+
+export type Split = { kind: "equal"; people: number } | { kind: "items"; shares: ItemShare[] };
+
 export interface Payment {
   id: Id;
   method: "cash" | "card" | "upi";
@@ -59,6 +64,8 @@ export interface Payment {
   /** Change due is cashReceived minus amount. */
   cashReceived: Paise | null;
   paidAt: Time;
+  /** On a split bill, whose share this was, counting from 0. */
+  person?: number;
 }
 
 export type Acceptance =
@@ -83,6 +90,8 @@ export interface OrderBase {
   rounds: Round[];
   discount: Discount | null;
   tip: Paise;
+  /** Missing means one person pays the whole bill. */
+  split?: Split;
   payments: Payment[];
   createdAt: Time;
   billRequestedAt: Time | null;

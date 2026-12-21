@@ -1,6 +1,5 @@
 import type { OrderStatus } from "@/domain/status";
 import type { Urgency } from "@/domain/timing";
-import type { OrderItem } from "@/domain/types";
 import { Icon, type IconName } from "./icon";
 
 type Tone = "late" | "warning" | "new" | "plain";
@@ -31,7 +30,6 @@ function header(status: OrderStatus, urgency: Urgency | null): [Tone, string, Ic
 
 const sizes = {
   compact: { head: "pt-3", title: "text-[2.125rem]", detail: "leading-tight" },
-  normal: { head: "pt-6", title: "text-[2.875rem]", detail: "" },
   large: { head: "pt-7 text-[1.625rem]", title: "text-[3.75rem]", detail: "text-2xl" },
 };
 type TicketSize = keyof typeof sizes;
@@ -52,9 +50,9 @@ export function TicketFrame({
   status,
   minutes,
   urgency,
-  size = "normal",
+  size,
   children,
-}: HeadProps & { size?: TicketSize; children: React.ReactNode }) {
+}: HeadProps & { size: TicketSize; children: React.ReactNode }) {
   const [tone, label, icon] = header(status, urgency);
   return (
     <article className="flex flex-col bg-paper shadow-ticket">
@@ -71,40 +69,5 @@ export function TicketFrame({
       </header>
       {children}
     </article>
-  );
-}
-
-export function Ticket({
-  items,
-  children,
-  ...head
-}: HeadProps & {
-  items: OrderItem[];
-  /** Actions at the foot of the ticket. */
-  children?: React.ReactNode;
-}) {
-  return (
-    <TicketFrame {...head}>
-      <ul className="px-4 pt-1.5">
-        {items.map((item) => (
-          <TicketLine key={item.id} item={item} />
-        ))}
-      </ul>
-      <div className="flex flex-col gap-2 p-4">{children}</div>
-    </TicketFrame>
-  );
-}
-
-function TicketLine({ item }: { item: OrderItem }) {
-  const cancelled = item.status === "cancelled";
-  return (
-    <li className="grid grid-cols-[1.75rem_minmax(0,1fr)] border-b border-dashed border-perforation py-2 text-[1.5625rem] leading-[1.08] font-semibold">
-      <span className="text-tomato">{item.quantity}</span>
-      <span>
-        <span className={cancelled ? "line-through" : ""}>{item.name}</span>
-        {cancelled && <span className="block text-xl">Cancelled</span>}
-        {item.note && <span className="mt-0.5 block text-[1.3125rem] font-bold text-tomato">{item.note}</span>}
-      </span>
-    </li>
   );
 }
