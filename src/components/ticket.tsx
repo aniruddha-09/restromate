@@ -29,6 +29,13 @@ function header(status: OrderStatus, urgency: Urgency | null): [Tone, string, Ic
   return [status === "new" ? "new" : "plain", label, icon];
 }
 
+const sizes = {
+  compact: { head: "pt-3", title: "text-[2.125rem]", detail: "leading-tight" },
+  normal: { head: "pt-6", title: "text-[2.875rem]", detail: "" },
+  large: { head: "pt-7 text-[1.625rem]", title: "text-[3.75rem]", detail: "text-2xl" },
+};
+type TicketSize = keyof typeof sizes;
+
 interface HeadProps {
   title: string;
   detail: string;
@@ -38,7 +45,7 @@ interface HeadProps {
   urgency: Urgency | null;
 }
 
-/** The paper and its header. "large" is for the kitchen, read from two metres away. */
+/** The paper and its header. "large" is for the kitchen, "compact" for the board. */
 export function TicketFrame({
   title,
   detail,
@@ -47,12 +54,11 @@ export function TicketFrame({
   urgency,
   size = "normal",
   children,
-}: HeadProps & { size?: "normal" | "large"; children: React.ReactNode }) {
+}: HeadProps & { size?: TicketSize; children: React.ReactNode }) {
   const [tone, label, icon] = header(status, urgency);
-  const large = size === "large";
   return (
     <article className="flex flex-col bg-paper shadow-ticket">
-      <header className={`border-b-2 border-ink px-4 pb-2.5 ${tones[tone]} ${large ? "pt-7 text-[1.625rem]" : "pt-6"}`}>
+      <header className={`border-b-2 border-ink px-4 pb-2.5 ${tones[tone]} ${sizes[size].head}`}>
         <div className="flex items-center justify-between gap-2 leading-tight font-semibold">
           <span className="flex items-center gap-1.5">
             <Icon name={icon} />
@@ -60,8 +66,8 @@ export function TicketFrame({
           </span>
           {minutes !== null && <span>{minutes === 0 ? "Just now" : `${minutes} min`}</span>}
         </div>
-        <h3 className={`mt-1 leading-none font-bold [overflow-wrap:anywhere] ${large ? "text-[3.75rem]" : "text-[2.875rem]"}`}>{title}</h3>
-        <p className={`mt-1 ${large ? "text-2xl" : ""}`}>{detail}</p>
+        <h3 className={`mt-1 leading-none font-bold [overflow-wrap:anywhere] ${sizes[size].title}`}>{title}</h3>
+        <p className={`mt-1 ${sizes[size].detail}`}>{detail}</p>
       </header>
       {children}
     </article>

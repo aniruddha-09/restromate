@@ -4,7 +4,8 @@ import { Button } from "@/components/button";
 import { Icon } from "@/components/icon";
 import { TicketFrame } from "@/components/ticket";
 import { setItemStatus } from "@/domain/actions";
-import { typeNames } from "@/domain/describe";
+import { promisedAt } from "@/domain/board";
+import { formatTime, typeNames } from "@/domain/describe";
 import type { KitchenTicket } from "@/domain/kitchen";
 import { minutesBetween, urgency } from "@/domain/timing";
 import type { OrderItem } from "@/domain/types";
@@ -15,6 +16,7 @@ export function RailTicket({ ticket, now }: { ticket: KitchenTicket; now: number
   const { title, order, round, items, status } = ticket;
   const minutes = minutesBetween(round.sentAt, now);
   const starting = status === "new";
+  const promised = promisedAt(order);
 
   const mark = (chosen: OrderItem[], next: "cooking" | "ready", label: string) =>
     run(
@@ -27,7 +29,7 @@ export function RailTicket({ ticket, now }: { ticket: KitchenTicket; now: number
     <TicketFrame
       size="large"
       title={title}
-      detail={`${typeNames[order.type]}, order ${order.number}${round.number > 1 ? `, round ${round.number}` : ""}`}
+      detail={`${typeNames[order.type]}, order ${order.number}${round.number > 1 ? `, round ${round.number}` : ""}${promised ? `, due ${formatTime(promised)}` : ""}`}
       status={status}
       minutes={minutes}
       urgency={urgency(minutes)}

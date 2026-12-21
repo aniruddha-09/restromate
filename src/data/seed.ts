@@ -123,6 +123,9 @@ export function createSeed(now: Time): Database {
     order(45, 3, at(9, 2), [["Butter Naan", 2, "cooking"], ["Tandoori Chicken", 1, "cooking"]]),
     order(46, 0, { type: "takeaway", customer: "Arjun" }, [["Masala Dosa", 3, "new"]]),
     order(47, 1, at(3, 2), [["Samosa Chaat", 1, "draft"], ["Masala Chai", 2, "draft"]]),
+    order(48, 2, {
+      type: "online", customer: "Nisha", fulfilment: "pickup", acceptance: { state: "pending" },
+    }, [["Chole Bhature", 2, "draft"], ["Sweet Lassi", 1, "draft", "Less sugar"]]),
   ];
 
   const HALF_HOUR = 30 * MINUTE;
@@ -154,5 +157,5 @@ export function createSeed(now: Time): Database {
     };
   });
 
-  return { version: 1, menu, tables, orders, nextOrderNumber: 48 };
+  return { version: 1, menu, tables, orders, nextOrderNumber: 49 };
 }

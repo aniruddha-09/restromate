@@ -1,6 +1,6 @@
 # Pass: data model and folder plan
 
-Direction chosen: the rail. Built so far: stage 2 (design tokens, shared components, sample data, rules and saving) stage 3 (floor plan and taking orders) and stage 4 (kitchen screen and live sync between tabs).
+Direction chosen: the rail. Built so far: stage 2 (design tokens, shared components, sample data, rules and saving) stage 3 (floor plan and taking orders) stage 4 (kitchen screen and live sync between tabs) and stage 5 (order board and online orders).
 
 ## Main idea
 
@@ -124,6 +124,19 @@ Undo restores the previous saved state; it is not a backward status change. An o
 - Food must be started before it can be marked ready, one dish at a time or the whole ticket.
 - "Cook together" adds up any dish needed two or more times across tickets.
 - Online orders reach the kitchen only after they are accepted.
+
+## Order board
+
+- An order moves one column at a time, by button or by dragging. Skipping and going back are refused; undo covers mistakes.
+- If a table orders more, the extra dishes must be started before the order can be marked ready.
+- An order reaches Paid only when its bill is settled.
+- The Paid column shows the ten most recent orders. Cancelled and rejected orders are listed below the board with their reason.
+
+## Online orders
+
+- A new online order waits above the board. Its items stay unsent, so the kitchen sees nothing until it is accepted.
+- Accepting sets a prep time and starts the kitchen timer. An order with a sold-out dish cannot be accepted.
+- Rejecting needs a reason. Both can be undone.
 
 ## Live sync
 

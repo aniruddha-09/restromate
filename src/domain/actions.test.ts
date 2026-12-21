@@ -68,10 +68,10 @@ describe("taking an order", () => {
   it("follows a table from free to waiting", () => {
     let d = act.openTable(db, "table-1", 2, ctx);
     expect(stateOf(d, 1)).toBe("ordering");
-    d = act.addItem(d, { orderId: get(d, 48).id, menuItemId: "masala-chai", quantity: 2 }, ctx);
-    d = act.sendToKitchen(d, get(d, 48).id, ctx);
+    d = act.addItem(d, { orderId: get(d, 49).id, menuItemId: "masala-chai", quantity: 2 }, ctx);
+    d = act.sendToKitchen(d, get(d, 49).id, ctx);
     expect(stateOf(d, 1)).toBe("waiting");
-    expect(orderStatus(get(d, 48))).toBe("new");
+    expect(orderStatus(get(d, 49))).toBe("new");
   });
   it("sends only new items in a later round", () => {
     const orderId = get(db, 44).id;

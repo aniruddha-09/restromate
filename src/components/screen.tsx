@@ -10,6 +10,7 @@ import { ScreenState, TicketSkeleton } from "./screen-state";
 
 // Each role joins this list when its screen is built.
 const roles = [
+  { href: "/orders", name: "Manager" },
   { href: "/tables", name: "Waiter" },
   { href: "/kitchen", name: "Kitchen" },
   { href: "/parts", name: "Parts" },
@@ -52,19 +53,21 @@ export function Screen({
         {!back && (
           <div className="flex flex-wrap items-center gap-2">
             {actions}
-            <nav aria-label="Role" className="flex">
+            <nav aria-label="Role" className="-ml-2 flex sm:ml-0">
               {roles.map((role) => (
                 <Link
                   key={role.href}
                   href={role.href}
                   aria-current={pathname === role.href ? "page" : undefined}
-                  className="flex min-h-11 items-center px-3 font-semibold underline-offset-8 aria-[current=page]:underline aria-[current=page]:decoration-3"
+                  className="flex min-h-11 items-center px-2 font-semibold sm:px-3 underline-offset-8 aria-[current=page]:underline aria-[current=page]:decoration-3"
                 >
                   {role.name}
                 </Link>
               ))}
             </nav>
-            <Button look="onDark" onClick={reset}>Reset demo</Button>
+            <Button look="onDark" className="max-sm:px-3" onClick={reset}>
+              <span>Reset<span className="max-sm:sr-only"> demo</span></span>
+            </Button>
           </div>
         )}
       </header>
