@@ -55,6 +55,9 @@ body:has([data-bottom-bar]) {
   body:has([data-bottom-bar]) {
     --notice-bottom: 1rem;
   }
+  body:has([data-batches]) {
+    --notice-bottom: 11.5rem;
+  }
 }
 
 @utility rail {

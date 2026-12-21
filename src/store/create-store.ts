@@ -18,6 +18,8 @@ export interface AppState {
   undo: UndoEntry[];
   notice: Notice | null;
   load(): Promise<void>;
+  /** Picks up changes saved by other tabs until the returned function is called. */
+  connect(): () => void;
   /**
    * Runs one domain action. Returns false, with a notice for staff, if a rule stops it.
    * Quiet actions show no notice when they succeed, for changes already visible on screen.
@@ -39,6 +41,8 @@ function newId(): string {
 export function createAppStore(repository: Repository) {
   let noticeId = 0;
   let saving = Promise.resolve();
+  /** Goes up with every change made in this tab. */
+  let changes = 0;
 
   return createStore<AppState>()((set, get) => {
     const notice = (text: string, tone: Notice["tone"], canUndo = false): Notice => ({
@@ -49,6 +53,7 @@ export function createAppStore(repository: Repository) {
     });
     // Saves run one after another so an older one can never overwrite a newer one.
     const save = (db: Database) => {
+      changes += 1;
       saving = saving
         .then(() => repository.save(db))
         .catch(() => {
@@ -56,6 +61,22 @@ export function createAppStore(repository: Repository) {
             notice: notice("This change is not saved. Your browser storage may be full or blocked.", "problem"),
           });
         });
+    };
+
+    const refresh = async () => {
+      try {
+        let seen: number;
+        let saved: Database | null;
+        // If someone acts here while we are reading, read again so their change stays.
+        do {
+          await saving;
+          seen = changes;
+          saved = await repository.load();
+        } while (seen !== changes);
+        if (saved) set({ db: saved, status: "ready" });
+      } catch {
+        // Keep showing what we have. Damaged data is reported when a screen opens.
+      }
     };
 
     return {
@@ -74,6 +95,8 @@ export function createAppStore(repository: Repository) {
           set({ status: "error" });
         }
       },
+
+      connect: () => repository.subscribe(() => void refresh()),
 
       run(label, action, { undoable = false, quiet = false } = {}) {
         const { db, undo } = get();

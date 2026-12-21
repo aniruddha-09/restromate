@@ -11,6 +11,7 @@ import { ScreenState, TicketSkeleton } from "./screen-state";
 // Each role joins this list when its screen is built.
 const roles = [
   { href: "/tables", name: "Waiter" },
+  { href: "/kitchen", name: "Kitchen" },
   { href: "/parts", name: "Parts" },
 ];
 
@@ -19,11 +20,14 @@ export function Screen({
   title,
   subtitle,
   back,
+  actions,
   children,
 }: {
   title: string;
   subtitle?: React.ReactNode;
   back?: { href: string; label: string };
+  /** Buttons that belong to this screen, shown in the header. */
+  actions?: React.ReactNode;
   children: (db: Database) => React.ReactNode;
 }) {
   const status = useApp((s) => s.status);
@@ -46,7 +50,8 @@ export function Screen({
           </div>
         </div>
         {!back && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {actions}
             <nav aria-label="Role" className="flex">
               {roles.map((role) => (
                 <Link

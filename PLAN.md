@@ -1,6 +1,6 @@
 # Pass: data model and folder plan
 
-Direction chosen: the rail. Built so far: stage 2 (design tokens, shared components, sample data, rules and saving) and stage 3 (floor plan and taking orders).
+Direction chosen: the rail. Built so far: stage 2 (design tokens, shared components, sample data, rules and saving) stage 3 (floor plan and taking orders) and stage 4 (kitchen screen and live sync between tabs).
 
 ## Main idea
 
@@ -117,6 +117,17 @@ Undo restores the previous saved state; it is not a backward status change. An o
 - The bill can be requested only once all food is served, so "Needs bill" never hides a late table.
 - The floor plan also shows "Food ready" and "Late", worked out from the items.
 - Dragging tables is a shortcut. The same actions are buttons on the order screen.
+
+## Kitchen
+
+- Each round hangs on the rail as its own ticket, oldest first, until all its food is ready.
+- Food must be started before it can be marked ready, one dish at a time or the whole ticket.
+- "Cook together" adds up any dish needed two or more times across tickets.
+- Online orders reach the kitchen only after they are accepted.
+
+## Live sync
+
+Every save tells the other tabs, which then load the saved data again. A tab also checks when it comes back into view. Undo reverses only what that tab changed, and refuses if someone has changed the same order since.
 
 ## Money rules
 

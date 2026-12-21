@@ -11,6 +11,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [store] = useState(() => createAppStore(localRepository));
   useEffect(() => {
     void store.getState().load();
+    return store.getState().connect();
   }, [store]);
   return <StoreContext value={store}>{children}</StoreContext>;
 }

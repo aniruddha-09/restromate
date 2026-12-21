@@ -5,16 +5,14 @@ import { Button } from "@/components/button";
 import { Quantity } from "@/components/quantity";
 import { Screen } from "@/components/screen";
 import { ScreenState, TicketSkeleton } from "@/components/screen-state";
-import { Switch } from "@/components/switch";
 import { TableTile } from "@/components/table-tile";
 import { Ticket } from "@/components/ticket";
-import { VegMark } from "@/components/veg-mark";
-import { setItemStatus, setSoldOut } from "@/domain/actions";
+import { setItemStatus } from "@/domain/actions";
 import { describeTable, orderTitle, typeNames } from "@/domain/describe";
-import { formatMoney } from "@/domain/money";
 import { orderStatus } from "@/domain/status";
 import { minutesBetween, urgency, waitingSince } from "@/domain/timing";
 import type { Database, Id, Order, Table } from "@/domain/types";
+import { SoldOutList } from "@/features/kitchen/sold-out-list";
 import { useApp, useNow } from "@/store/provider";
 
 /**
@@ -142,33 +140,12 @@ function Tables({ db }: { db: Database }) {
 }
 
 function Menu({ db }: { db: Database }) {
-  const run = useApp((s) => s.run);
   return (
     <section>
       <h2 className="mb-4 text-3xl font-bold">Menu, with the sold-out switch</h2>
-      <ul className="grid gap-x-8 bg-paper px-5 py-2 sm:grid-cols-2 xl:grid-cols-3">
-        {db.menu.map((dish) => (
-          <li key={dish.id} className="flex items-center gap-2.5 border-b border-dashed border-perforation">
-            <VegMark veg={dish.veg} />
-            <span className="flex-1 leading-tight font-semibold">
-              {dish.name}
-              {dish.soldOut && <span className="block text-base font-bold text-tomato">Sold out</span>}
-            </span>
-            <span>{formatMoney(dish.price)}</span>
-            <Switch
-              label={`${dish.name} sold out`}
-              checked={dish.soldOut}
-              onChange={(soldOut) =>
-                run(
-                  soldOut ? `${dish.name} is sold out` : `${dish.name} is back on the menu`,
-                  (current) => setSoldOut(current, dish.id, soldOut),
-                  { undoable: true },
-                )
-              }
-            />
-          </li>
-        ))}
-      </ul>
+      <div className="bg-paper px-5 py-4">
+        <SoldOutList menu={db.menu} />
+      </div>
     </section>
   );
 }

@@ -5,4 +5,6 @@ export interface Repository {
   /** Null means nothing has been saved yet. Rejects if saved data cannot be read. */
   load(): Promise<Database | null>;
   save(db: Database): Promise<void>;
+  /** Calls back when another tab or device has saved. Load again to see what changed. */
+  subscribe(onChange: () => void): () => void;
 }

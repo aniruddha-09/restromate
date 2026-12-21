@@ -4,6 +4,7 @@ import "@fontsource/barlow-condensed/600.css";
 import "@fontsource/barlow-condensed/700.css";
 import "@fontsource/barlow/500.css";
 import "./globals.css";
+import { MotionConfig } from "motion/react";
 import { NoticeBar } from "@/components/notice-bar";
 import { StoreProvider } from "@/store/provider";
 
@@ -17,7 +18,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en">
       <body>
         <StoreProvider>
-          {children}
+          <MotionConfig reducedMotion="user">{children}</MotionConfig>
           <NoticeBar />
         </StoreProvider>
       </body>
