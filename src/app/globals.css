@@ -44,6 +44,19 @@
   }
 }
 
+/* Keeps messages clear of a fixed bar at the foot of the screen. */
+body {
+  --notice-bottom: 1rem;
+}
+body:has([data-bottom-bar]) {
+  --notice-bottom: 6.5rem;
+}
+@media (width >= 64rem) {
+  body:has([data-bottom-bar]) {
+    --notice-bottom: 1rem;
+  }
+}
+
 @utility rail {
   background: linear-gradient(#f5f7f7, #8d9698 55%, #667073);
   box-shadow: var(--shadow-rail);

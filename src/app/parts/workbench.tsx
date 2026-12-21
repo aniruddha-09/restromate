@@ -3,54 +3,26 @@
 import { useState } from "react";
 import { Button } from "@/components/button";
 import { Quantity } from "@/components/quantity";
+import { Screen } from "@/components/screen";
 import { ScreenState, TicketSkeleton } from "@/components/screen-state";
 import { Switch } from "@/components/switch";
-import { TableTile, type TileState } from "@/components/table-tile";
+import { TableTile } from "@/components/table-tile";
 import { Ticket } from "@/components/ticket";
 import { VegMark } from "@/components/veg-mark";
 import { setItemStatus, setSoldOut } from "@/domain/actions";
-import { calculateBill } from "@/domain/billing";
+import { describeTable, orderTitle, typeNames } from "@/domain/describe";
 import { formatMoney } from "@/domain/money";
-import { orderStatus, tableState } from "@/domain/status";
+import { orderStatus } from "@/domain/status";
 import { minutesBetween, urgency, waitingSince } from "@/domain/timing";
 import type { Database, Id, Order, Table } from "@/domain/types";
 import { useApp, useNow } from "@/store/provider";
 
 /**
  * Temporary stage 2 page: every shared part, running on the real data.
- * The role screens replace it from stage 3.
+ * It goes once every role has its own screen.
  */
 export function Workbench() {
-  const status = useApp((s) => s.status);
-  const db = useApp((s) => s.db);
-  const reset = useApp((s) => s.reset);
-
-  return (
-    <>
-      <header className="flex flex-wrap items-center gap-x-7 gap-y-2 bg-ink px-4 py-3.5 text-paper sm:px-8">
-        <h1 className="text-4xl font-bold">Pass</h1>
-        <p className="text-2xl">Shared parts, on sample data</p>
-        <Button look="onDark" className="ml-auto" onClick={reset}>
-          Reset demo
-        </Button>
-      </header>
-      <div className="rail relative z-10 h-8" />
-      <main className="pb-24">
-        {status === "loading" && (
-          <div role="status" className="grid grid-cols-[repeat(auto-fill,minmax(14.5rem,1fr))] gap-4 px-4 sm:px-8">
-            <span className="sr-only">Loading orders</span>
-            {[0, 1, 2, 3].map((n) => <TicketSkeleton key={n} />)}
-          </div>
-        )}
-        {status === "error" && (
-          <ScreenState title="Orders did not load" text="The data saved in this browser is damaged. Resetting replaces it with fresh sample data.">
-            <Button look="danger" size="large" onClick={reset}>Reset demo</Button>
-          </ScreenState>
-        )}
-        {status === "ready" && db && <Parts db={db} />}
-      </main>
-    </>
-  );
+  return <Screen title="Shared parts" subtitle="Every part, on sample data">{(db) => <Parts db={db} />}</Screen>;
 }
 
 function Parts({ db }: { db: Database }) {
@@ -83,21 +55,13 @@ function Parts({ db }: { db: Database }) {
   );
 }
 
-function who(order: Order, db: Database): string {
-  if (order.type !== "dine-in") return order.customer;
-  const numbers = db.tables.filter((t) => order.tableIds.includes(t.id)).map((t) => t.number);
-  return `Table ${numbers.join(" + ")}`;
-}
-
-const typeNames = { "dine-in": "Dine-in", takeaway: "Takeaway", online: "Online" };
-
 function LiveTicket({ order, db }: { order: Order; db: Database }) {
   const now = useNow();
   const run = useApp((s) => s.run);
   const status = orderStatus(order);
   const since = waitingSince(order);
   const minutes = since === null ? null : minutesBetween(since, now);
-  const title = who(order, db);
+  const title = orderTitle(order, db.tables);
 
   const step = ({
     new: { from: "new", to: "cooking", button: "Start cooking", done: "cooking" },
@@ -146,33 +110,15 @@ function LiveTicket({ order, db }: { order: Order; db: Database }) {
   );
 }
 
-const clock = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit" });
-const people = (count: number) => `${count} ${count === 1 ? "guest" : "guests"}`;
-
-function describeTable(table: Table, order: Order | undefined, now: number) {
-  const base = tableState(table, order);
-  const since = order ? waitingSince(order) : null;
-  const minutes = since === null ? null : minutesBetween(since, now);
-  const state: TileState = base === "waiting" && minutes !== null && urgency(minutes) === "late" ? "late" : base;
-  const guests = order?.type === "dine-in" ? order.guests : 0;
-  const detail = {
-    free: `${table.seats} seats`,
-    reserved: table.reservation ? clock.format(table.reservation.at) : "",
-    ordering: people(guests),
-    waiting: minutes === null ? "Food is ready" : `${minutes} min`,
-    late: `${minutes} min`,
-    eating: people(guests),
-    bill: order ? formatMoney(calculateBill(order).due) : "",
-  }[state];
-  return { state, detail };
-}
-
 function Tables({ db }: { db: Database }) {
   const now = useNow();
   const [selected, setSelected] = useState<Id | null>(null);
-  const orderAt = (table: Table) => db.orders.find((o) => o.id === table.orderId);
+  const tile = (t: Table) => {
+    const { name, state, detail } = describeTable(t, db, now);
+    return { name, state, detail };
+  };
   const table = db.tables.find((t) => t.id === selected);
-  const order = table && orderAt(table);
+  const order = table && describeTable(table, db, now).order;
 
   return (
     <section>
@@ -180,7 +126,7 @@ function Tables({ db }: { db: Database }) {
       <ul className="grid grid-cols-3 gap-3">
         {db.tables.map((t) => (
           <li key={t.id} className={t.shape === "long" ? "col-span-2" : ""}>
-            <TableTile number={t.number} shape={t.shape} {...describeTable(t, orderAt(t), now)} onSelect={() => setSelected(t.id)} />
+            <TableTile shape={t.shape} {...tile(t)} onSelect={() => setSelected(t.id)} />
           </li>
         ))}
       </ul>

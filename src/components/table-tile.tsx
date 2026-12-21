@@ -1,7 +1,5 @@
-import type { TableState } from "@/domain/status";
+import type { TileState } from "@/domain/describe";
 import { Icon, type IconName } from "./icon";
-
-export type TileState = TableState | "late";
 
 const looks: Record<TileState, [string, IconName | null, string]> = {
   free: ["Free", null, "border-2 border-dashed border-line"],
@@ -10,17 +8,19 @@ const looks: Record<TileState, [string, IconName | null, string]> = {
   waiting: ["Waiting", "flame", "bg-paper shadow-table"],
   eating: ["Eating", "plate", "bg-paper shadow-table"],
   bill: ["Needs bill", "receipt", "bg-turmeric shadow-table"],
+  ready: ["Food ready", "bell", "border-4 border-ink bg-paper shadow-table"],
   late: ["Late", "alert", "bg-tomato text-paper shadow-table"],
 };
 
 export function TableTile({
-  number,
+  name,
   state,
   detail,
   shape,
   onSelect,
 }: {
-  number: number;
+  /** "5", or "5 + 9" for joined tables. */
+  name: string;
   state: TileState;
   detail: string;
   shape: "round" | "square" | "long";
@@ -31,11 +31,11 @@ export function TableTile({
     <button
       type="button"
       onClick={onSelect}
-      className={`flex h-[6.375rem] w-full flex-col items-center justify-center gap-px transition-colors ${look} ${shape === "round" ? "rounded-[50%]" : "rounded-table"}`}
+      className={`flex h-[6.375rem] w-full flex-col items-center justify-center gap-px transition-colors select-none [-webkit-touch-callout:none] ${look} ${shape === "round" ? "rounded-[50%]" : "rounded-table"}`}
     >
       <span className="text-[2.125rem] leading-[0.95] font-bold">
         <span className="sr-only">Table </span>
-        {number}
+        {name}
       </span>
       <span className="flex items-center gap-1 text-[1.0625rem] leading-tight font-bold">
         {icon && <Icon name={icon} className="size-[0.95em]" />}

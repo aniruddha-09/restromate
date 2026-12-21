@@ -172,9 +172,15 @@ export function setSoldOut(db: Database, menuItemId: Id, soldOut: boolean): Data
   return { ...db, menu: db.menu.map((m) => (m.id === menuItemId ? { ...m, soldOut } : m)) };
 }
 
+/** Includes items not sent yet. */
+export function hasUnservedFood(order: Order): boolean {
+  return order.items.some((i) => i.status !== "served" && i.status !== "cancelled");
+}
+
 export function requestBill(db: Database, orderId: Id, ctx: Context): Database {
   const order = openOrder(db, orderId);
   if (calculateBill(order).items.length === 0) throw new RuleError("There is nothing to bill yet.");
+  if (hasUnservedFood(order)) throw new RuleError("Serve or remove the remaining food first.");
   return replaceOrder(db, { ...order, billRequestedAt: ctx.now });
 }
 
@@ -187,7 +193,7 @@ export function recordPayment(
   if (order.items.some((i) => i.status === "draft")) {
     throw new RuleError("Send or remove the unsent items before taking payment.");
   }
-  if (order.type === "dine-in" && order.items.some((i) => !["served", "cancelled"].includes(i.status))) {
+  if (order.type === "dine-in" && hasUnservedFood(order)) {
     throw new RuleError("Some food has not been served yet.");
   }
   const { due } = calculateBill(order);
@@ -206,4 +212,119 @@ export function recordPayment(
     paidAt: ctx.now,
   };
   return closeIfSettled(db, { ...order, payments: [...order.payments, payment] }, ctx.now);
+}
+
+/** Changes an unsent item. If it now matches another unsent item, the two are combined. */
+export function updateDraft(
+  db: Database,
+  input: { orderId: Id; itemId: Id; quantity: number; note: string },
+): Database {
+  const order = editableOrder(db, input.orderId);
+  const item = order.items.find((i) => i.id === input.itemId);
+  if (!item || item.status !== "draft") {
+    throw new RuleError("This item has already gone to the kitchen.");
+  }
+  if (!Number.isInteger(input.quantity) || input.quantity < 1) {
+    throw new RuleError("Quantity must be at least 1.");
+  }
+  const note = input.note.trim();
+  const twin = order.items.find(
+    (i) => i !== item && i.status === "draft" && i.menuItemId === item.menuItemId && i.note === note,
+  );
+  const quantity = input.quantity + (twin?.quantity ?? 0);
+  return replaceOrder(db, {
+    ...order,
+    items: order.items
+      .filter((i) => i !== twin)
+      .map((i) => (i === item ? { ...i, quantity, note } : i)),
+  });
+}
+
+function dineInAt(db: Database, tableId: Id) {
+  const table = db.tables.find((t) => t.id === tableId);
+  if (!table) throw new RuleError("This table no longer exists.");
+  if (!table.orderId) throw new RuleError(`Table ${table.number} has no order.`);
+  const order = openOrder(db, table.orderId);
+  if (order.type !== "dine-in") throw new RuleError("Only dine-in orders have tables.");
+  return { table, order };
+}
+
+/** Moves guests and their order to a free table. */
+export function moveTable(db: Database, fromId: Id, toId: Id): Database {
+  const { order } = dineInAt(db, fromId);
+  const to = db.tables.find((t) => t.id === toId);
+  if (!to) throw new RuleError("This table no longer exists.");
+  if (to.orderId) throw new RuleError(`Table ${to.number} is taken.`);
+  if (to.reservation) throw new RuleError(`Table ${to.number} is reserved for ${to.reservation.name}.`);
+  const next = replaceOrder(db, {
+    ...order,
+    tableIds: order.tableIds.map((id) => (id === fromId ? toId : id)),
+  });
+  return {
+    ...next,
+    tables: next.tables.map((t) => {
+      if (t.id === fromId) return { ...t, orderId: null };
+      if (t.id === toId) return { ...t, orderId: order.id };
+      return t;
+    }),
+  };
+}
+
+/** Adds a table to a party. If that table has its own order, the two become one. */
+export function joinTables(db: Database, tableId: Id, otherId: Id): Database {
+  const { order } = dineInAt(db, tableId);
+  const other = db.tables.find((t) => t.id === otherId);
+  if (!other) throw new RuleError("This table no longer exists.");
+  if (other.orderId === order.id) throw new RuleError("These tables are already joined.");
+  if (!other.orderId) {
+    if (other.reservation) {
+      throw new RuleError(`Table ${other.number} is reserved for ${other.reservation.name}.`);
+    }
+    return {
+      ...replaceOrder(db, { ...order, tableIds: [...order.tableIds, otherId] }),
+      tables: db.tables.map((t) => (t.id === otherId ? { ...t, orderId: order.id } : t)),
+    };
+  }
+  const { order: second } = dineInAt(db, otherId);
+  for (const o of [order, second]) {
+    if (o.payments.length > 0) {
+      throw new RuleError(`Order ${o.number} has a payment, so it cannot be combined.`);
+    }
+    // A percentage for one party must not silently apply to the other's food.
+    if (o.discount) throw new RuleError(`Remove the discount on order ${o.number} first.`);
+  }
+  const combined: Order = {
+    ...order,
+    tableIds: [...order.tableIds, ...second.tableIds],
+    guests: order.guests + second.guests,
+    items: [...order.items, ...second.items],
+    rounds: [...order.rounds, ...second.rounds]
+      .sort((a, b) => a.sentAt - b.sentAt)
+      .map((r, index) => ({ ...r, number: index + 1 })),
+    tip: order.tip + second.tip,
+    createdAt: Math.min(order.createdAt, second.createdAt),
+    billRequestedAt:
+      order.billRequestedAt !== null && second.billRequestedAt !== null
+        ? Math.min(order.billRequestedAt, second.billRequestedAt)
+        : null,
+  };
+  const next = replaceOrder(db, combined);
+  return {
+    ...next,
+    orders: next.orders.filter((o) => o.id !== second.id),
+    tables: next.tables.map((t) => (t.orderId === second.id ? { ...t, orderId: order.id } : t)),
+  };
+}
+
+/** For guests who leave before anything is sent, or whose whole order was cancelled. */
+export function freeTable(db: Database, orderId: Id, ctx: Context): Database {
+  const order = editableOrder(db, orderId);
+  if (order.items.some((i) => i.status !== "draft" && i.status !== "cancelled")) {
+    throw new RuleError("Food has been sent for this table, so it needs a bill.");
+  }
+  const next = replaceOrder(db, { ...order, closed: { reason: "cancelled", at: ctx.now } });
+  return {
+    ...next,
+    tables: next.tables.map((t) => (t.orderId === orderId ? { ...t, orderId: null } : t)),
+  };
 }

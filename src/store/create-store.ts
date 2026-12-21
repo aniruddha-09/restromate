@@ -18,8 +18,11 @@ export interface AppState {
   undo: UndoEntry[];
   notice: Notice | null;
   load(): Promise<void>;
-  /** Runs one domain action. Returns false, with a notice for staff, if a rule stops it. */
-  run(label: string, action: (db: Database, ctx: Context) => Database, options?: { undoable?: boolean }): boolean;
+  /**
+   * Runs one domain action. Returns false, with a notice for staff, if a rule stops it.
+   * Quiet actions show no notice when they succeed, for changes already visible on screen.
+   */
+  run(label: string, action: (db: Database, ctx: Context) => Database, options?: { undoable?: boolean; quiet?: boolean }): boolean;
   undoLast(): void;
   reset(): void;
   dismissNotice(): void;
@@ -72,7 +75,7 @@ export function createAppStore(repository: Repository) {
         }
       },
 
-      run(label, action, { undoable = false } = {}) {
+      run(label, action, { undoable = false, quiet = false } = {}) {
         const { db, undo } = get();
         if (!db) return false;
         try {
@@ -80,7 +83,7 @@ export function createAppStore(repository: Repository) {
           set({
             db: next,
             undo: undoable ? [...undo, createUndo(label, db, next)].slice(-UNDO_LIMIT) : undo,
-            notice: notice(label, "info", undoable),
+            notice: quiet ? null : notice(label, "info", undoable),
           });
           save(next);
           return true;

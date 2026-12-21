@@ -1,8 +1,5 @@
-import type { Metadata } from "next";
-import { Workbench } from "./workbench";
-
-export const metadata: Metadata = { title: "Parts, Pass" };
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return <Workbench />;
+  redirect("/tables");
 }

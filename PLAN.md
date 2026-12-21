@@ -1,6 +1,6 @@
 # Pass: data model and folder plan
 
-Direction chosen: the rail. Stage 2 (design tokens, shared components, sample data, rules and saving) is built.
+Direction chosen: the rail. Built so far: stage 2 (design tokens, shared components, sample data, rules and saving) and stage 3 (floor plan and taking orders).
 
 ## Main idea
 
@@ -109,6 +109,14 @@ new or cooking -> cancelled
 ```
 
 Undo restores the previous saved state; it is not a backward status change. An order closes as paid only when its payments cover the total and all its food is served, so a prepaid takeaway stays in the kitchen until pickup. A dine-in table can pay only after its food is served. Items are locked once any payment is taken. A closed order cannot be edited, and closing it frees all its tables.
+
+## Tables
+
+- Moving takes the order to a free table. Joining a free table adds its seats; joining a busy one combines both orders into one bill.
+- Orders with a payment or a discount cannot be combined. Reserved tables cannot be moved to or joined.
+- The bill can be requested only once all food is served, so "Needs bill" never hides a late table.
+- The floor plan also shows "Food ready" and "Late", worked out from the items.
+- Dragging tables is a shortcut. The same actions are buttons on the order screen.
 
 ## Money rules
 
