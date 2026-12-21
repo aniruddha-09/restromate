@@ -35,7 +35,7 @@ export function Dialog({
       onClick={(event) => {
         if (event.target === ref.current) onClose();
       }}
-      className={`mx-auto mt-auto mb-0 max-h-[85dvh] w-full max-w-none overflow-y-auto bg-paper text-ink shadow-ticket backdrop:bg-ink/60 sm:my-auto ${wide ? "sm:max-w-4xl" : "sm:max-w-md"}`}
+      className={`mx-auto mt-auto mb-0 max-h-[85dvh] w-full max-w-none overflow-y-auto bg-paper text-ink shadow-ticket transition duration-200 ease-out backdrop:bg-ink/60 backdrop:transition-opacity backdrop:duration-200 starting:translate-y-10 starting:opacity-0 starting:backdrop:opacity-0 sm:my-auto ${wide ? "sm:max-w-4xl" : "sm:max-w-md"}`}
     >
       <div className="p-5">
         <div className="mb-4 flex items-start justify-between gap-4">

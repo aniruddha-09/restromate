@@ -22,6 +22,15 @@
   --radius-table: 8px;
   --shadow-ticket: 0 10px 14px -6px rgb(20 26 28 / 0.38);
   --shadow-table: 0 5px 8px -3px rgb(20 26 28 / 0.4);
+  --animate-feed: feed 450ms linear;
+  @keyframes feed {
+    from {
+      clip-path: inset(0 -1.5rem 100%);
+    }
+    to {
+      clip-path: inset(0 -1.5rem -1.5rem);
+    }
+  }
   --shadow-rail: 0 5px 8px rgb(20 26 28 / 0.35);
 }
 
@@ -86,5 +95,18 @@ body:has([data-bottom-bar]:not([style*="display: none"] *)) {
     animation-iteration-count: 1 !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Windows high contrast removes fills and shadows, so edges and selection need lines. */
+@media (forced-colors: active) {
+  .shadow-ticket,
+  .shadow-table {
+    outline: 1px solid;
+  }
+  [aria-pressed="true"],
+  [aria-current="true"] {
+    outline: 3px solid Highlight;
+    outline-offset: 1px;
   }
 }

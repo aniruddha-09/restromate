@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useId, useRef } from "react";
 import type { Database } from "@/domain/types";
 import { useApp } from "@/store/provider";
 import { Button } from "./button";
@@ -34,9 +35,21 @@ export function Screen({
   const db = useApp((s) => s.db);
   const reset = useApp((s) => s.reset);
   const pathname = usePathname();
+  const main = useRef<HTMLElement>(null);
+  const mainId = useId();
 
   return (
     <>
+      <a
+        href={`#${mainId}`}
+        onClick={(event) => {
+          event.preventDefault();
+          main.current?.focus();
+        }}
+        className="fixed top-3 left-3 z-50 -translate-y-24 rounded-control bg-paper px-5 py-3 font-bold focus:translate-y-0 print:hidden"
+      >
+        Skip to content
+      </a>
       <header className="flex flex-wrap print:hidden items-center justify-between gap-x-6 gap-y-2 bg-ink px-4 pt-3 pb-3 text-paper sm:px-8">
         <div className="flex min-w-0 items-center gap-2">
           {back && (
@@ -71,7 +84,7 @@ export function Screen({
         )}
       </header>
       <div className="rail relative z-10 h-4 print:hidden sm:h-6" />
-      <main>
+      <main ref={main} id={mainId} tabIndex={-1} className="outline-none">
         {status === "loading" && (
           <div role="status" className="grid grid-cols-[repeat(auto-fill,minmax(14.5rem,1fr))] gap-4 px-4 sm:px-8">
             <span className="sr-only">Loading</span>

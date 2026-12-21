@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/button";
 import { Icon } from "@/components/icon";
 import { Screen } from "@/components/screen";
@@ -24,7 +26,9 @@ function openBills(db: Database): Order[] {
     .sort((a, b) => rank(a) - rank(b) || a.createdAt - b.createdAt);
 }
 
-export function BillingScreen({ orderId }: { orderId?: Id }) {
+export function BillingScreen() {
+  // Read in the browser: waiting for the server would blank the screen between bills.
+  const orderId = useParams<{ order?: string[] }>().order?.[0];
   const db = useApp((s) => s.db);
   const requested = db?.orders.filter((o) => !o.closed && o.billRequestedAt !== null).length ?? 0;
   return (
@@ -117,10 +121,15 @@ function BillList({ title, orders, current, db, empty }: { title: string; orders
 }
 
 function PaidPanel({ order, next, db }: { order: Order; next: Order | undefined; db: Database }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  // Recording the last payment removes the button that had focus.
+  useEffect(() => {
+    if (document.activeElement === document.body) heading.current?.focus({ preventScroll: true });
+  }, []);
   const change = order.payments.reduce((sum, p) => sum + (p.cashReceived === null ? 0 : p.cashReceived - p.amount), 0);
   return (
     <section aria-label="Payment" className="print:hidden">
-      <h2 className="flex items-center gap-3 text-4xl font-bold">
+      <h2 ref={heading} tabIndex={-1} className="flex w-fit items-center gap-3 text-4xl font-bold">
         <Icon name="check" />
         Paid
       </h2>

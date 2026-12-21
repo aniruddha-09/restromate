@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useParams } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/button";
 import { Screen } from "@/components/screen";
@@ -13,7 +14,9 @@ import { DishDialog, type DishChoice } from "./dish-dialog";
 import { MenuPicker } from "./menu-picker";
 import { OrderTicket } from "./order-ticket";
 
-export function TakeOrder({ tableId }: { tableId: Id }) {
+export function TakeOrder() {
+  // Read in the browser: waiting for the server would blank the screen between tables.
+  const { id: tableId } = useParams<{ id: string }>();
   const db = useApp((s) => s.db);
   const table = db?.tables.find((t) => t.id === tableId);
   const order = db?.orders.find((o) => o.id === table?.orderId);

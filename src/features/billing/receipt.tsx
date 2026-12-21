@@ -15,7 +15,7 @@ export function Receipt({ db, order }: { db: Database; order: Order }) {
   const bill = calculateBill(order);
   const { discount } = order;
   return (
-    <article className="bg-paper px-6 pt-7 pb-6 shadow-ticket print:w-[72mm] print:p-0 print:text-[11pt] print:shadow-none">
+    <article className={`${order.closed ? "animate-feed print:animate-none" : ""} bg-paper px-6 pt-7 pb-6 shadow-ticket print:w-[72mm] print:p-0 print:text-[11pt] print:shadow-none`}>
       <header className="border-b-2 border-ink pb-4 text-center">
         <p className="text-[2.75rem] leading-none font-bold print:text-[22pt]">{config.restaurantName}</p>
         <h2 className="mt-3 text-2xl font-bold print:text-[13pt]">

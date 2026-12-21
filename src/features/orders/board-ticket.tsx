@@ -22,6 +22,8 @@ export function BoardTicket({ db, order, now }: { db: Database; order: Order; no
   const items = order.items.filter((i) => i.status !== "draft");
   const unsent = order.items.length - items.length;
 
+  const payLabel = order.billRequestedAt === null ? "Take payment" : "Bill requested, take payment";
+
   const button = step && {
     cooking: step.startsExtras ? "Start extra dishes" : "Start cooking",
     ready: "Mark ready",
@@ -78,10 +80,10 @@ export function BoardTicket({ db, order, now }: { db: Database; order: Order; no
           <Link
             href={`/billing/${order.id}`}
             draggable={false}
-            aria-label={`Take payment, ${title}`}
+            aria-label={`${payLabel}, ${title}`}
             className="flex min-h-11 items-center justify-center rounded-control border-2 border-ink text-xl font-bold hover:bg-steel-light"
           >
-            {order.billRequestedAt === null ? "Take payment" : "Bill requested, take payment"}
+            {payLabel}
           </Link>
         )}
       </div>

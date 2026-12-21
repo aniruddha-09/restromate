@@ -1,6 +1,6 @@
-# Pass: data model and folder plan
+# Pass: data model and rules
 
-Direction chosen: the rail. Built so far: stage 2 (design tokens, shared components, sample data, rules and saving) stage 3 (floor plan and taking orders) stage 4 (kitchen screen and live sync between tabs) stage 5 (order board and online orders) and stage 6 (billing and receipts).
+Direction chosen: the rail. All seven stages are built.
 
 ## Main idea
 
@@ -160,12 +160,12 @@ src/
     tables/page.tsx            waiter floor plan
     tables/[id]/order/page.tsx take an order
     kitchen/page.tsx
-    billing/page.tsx
+    billing/[[...order]]/page.tsx  one bill, or the list
   features/                    screen-specific components
     orders/  tables/  kitchen/  billing/
   components/                  shared: Ticket, Button, StatusLabel, Dialog
   domain/                      plain TypeScript with unit tests, no React
-    types.ts  status.ts  billing.ts  split.ts  timing.ts
+    types.ts  actions.ts  status.ts  billing.ts  kitchen.ts  board.ts  undo.ts
   data/
     repository.ts              the interface screens depend on
     local-repository.ts        localStorage and BroadcastChannel
@@ -175,6 +175,12 @@ src/
 ```
 
 Screens use the store, and the store uses `repository.ts`. Moving to Supabase later means adding one new repository file.
+
+## Motion
+
+- Motion shows a change of place or state: tickets slide onto the kitchen rail, glide between board columns, and a paid receipt feeds out.
+- A ticket dropped by hand stays where it was put and does not animate again.
+- With reduced motion turned on, everything moves at once.
 
 ## Known limit of version one
 

@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { ScreenFallback } from "@/components/screen-state";
 import { BillingScreen } from "@/features/billing/billing-screen";
 
 export const metadata: Metadata = { title: "Billing, Pass" };
 
-export default function Page({ params }: PageProps<"/billing/[[...order]]">) {
+export default function Page() {
   return (
-    <Suspense fallback={<p role="status" className="p-8">Loading bills</p>}>
-      {params.then(({ order }) => (
-        <BillingScreen orderId={order?.[0]} />
-      ))}
+    <Suspense fallback={<ScreenFallback label="Loading bills" />}>
+      <BillingScreen />
     </Suspense>
   );
 }

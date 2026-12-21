@@ -4,8 +4,9 @@ import {
   DndContext, DragOverlay, MouseSensor, TouchSensor, pointerWithin, useDraggable, useDroppable,
   useSensor, useSensors,
 } from "@dnd-kit/core";
+import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { advanceOrder, awaitsPayment, columnOf, columns, nextStep, type Column } from "@/domain/board";
 import { orderTitle } from "@/domain/describe";
 import type { Database, Id, Order } from "@/domain/types";
@@ -36,6 +37,10 @@ export function Board({ db, orders }: { db: Database; orders: Order[] }) {
   const now = useNow();
   const advance = useAdvance(db);
   const [dragging, setDragging] = useState<Id | null>(null);
+  // A dropped ticket is already where the hand put it, so it must not fly there again.
+  const [dropped, setDropped] = useState<Id | null>(null);
+  // A ticket is rebuilt in its new column, so keyboard focus has to be carried over.
+  const focusedRef = useRef<Id | null>(null);
   const dndId = useId();
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
@@ -56,7 +61,10 @@ export function Board({ db, orders }: { db: Database; orders: Order[] }) {
       id={dndId}
       sensors={sensors}
       collisionDetection={pointerWithin}
-      onDragStart={({ active }) => setDragging(String(active.id))}
+      onDragStart={({ active }) => {
+        setDragging(String(active.id));
+        setDropped(String(active.id));
+      }}
       onDragCancel={() => setDragging(null)}
       onDragEnd={({ active, over }) => {
         setDragging(null);
@@ -67,22 +75,31 @@ export function Board({ db, orders }: { db: Database; orders: Order[] }) {
         else advance(order, over.id as Column);
       }}
     >
-      <div className="overflow-x-auto px-4 pb-8 sm:px-8">
+      <motion.div layoutScroll className={`overflow-x-auto scroll-px-4 px-4 pb-8 sm:px-8 ${dragging ? "" : "max-sm:snap-x"}`}>
         <div className="grid min-w-[78rem] grid-cols-5 gap-3">
           {columns.map((column) => {
             const list = inColumn(column);
             const shown = column === "paid" ? list.slice(0, PAID_SHOWN) : list;
             return (
               <BoardColumn key={column} column={column} count={list.length} isTarget={target === column}>
-                {shown.map((order) => (
-                  <DraggableTicket key={order.id} db={db} order={order} now={now} />
+                {shown.map((order, index) => (
+                  <DraggableTicket
+                    key={order.id}
+                    db={db}
+                    order={order}
+                    now={now}
+                    place={`${column} ${index}`}
+                    instant={dropped === order.id}
+                    focusedRef={focusedRef}
+                    onPress={() => setDropped(null)}
+                  />
                 ))}
                 {list.length > shown.length && <li className="px-1">Showing the latest {PAID_SHOWN}</li>}
               </BoardColumn>
             );
           })}
         </div>
-      </div>
+      </motion.div>
       <DragOverlay dropAnimation={null}>
         {held && (
           <div className="rotate-2">
@@ -100,7 +117,7 @@ function BoardColumn({ column, count, isTarget, children }: { column: Column; co
     <section
       ref={setNodeRef}
       aria-labelledby={`column-${column}`}
-      className={`min-h-80 rounded-table p-2 outline-3 -outline-offset-3 ${isTarget ? (isOver ? "bg-steel-light outline-ink" : "bg-steel-deep outline-ink outline-dashed") : "bg-steel-deep outline-transparent"}`}
+      className={`min-h-80 snap-start rounded-table p-2 outline-3 -outline-offset-3 ${isTarget ? (isOver ? "bg-steel-light outline-ink" : "bg-steel-deep outline-ink outline-dashed") : "bg-steel-deep outline-transparent"}`}
     >
       <h2 id={`column-${column}`} className="flex justify-between gap-2 px-1 pt-1 pb-2.5 text-2xl leading-tight font-bold">
         {names[column]}
@@ -114,16 +131,48 @@ function BoardColumn({ column, count, isTarget, children }: { column: Column; co
   );
 }
 
-function DraggableTicket({ db, order, now }: { db: Database; order: Order; now: number }) {
+function DraggableTicket({
+  db,
+  order,
+  now,
+  place,
+  instant,
+  focusedRef,
+  onPress,
+}: {
+  db: Database;
+  order: Order;
+  now: number;
+  /** Column and position. The ticket glides only when this changes. */
+  place: string;
+  instant: boolean;
+  focusedRef: React.RefObject<Id | null>;
+  onPress: () => void;
+}) {
+  const element = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (focusedRef.current === order.id && document.activeElement === document.body) element.current?.focus();
+  }, [focusedRef, order.id]);
+
   // The button on each ticket does the same job, so dragging can stay mouse and touch only.
   const { setNodeRef, listeners, isDragging } = useDraggable({ id: order.id, disabled: nextStep(order) === null && !awaitsPayment(order) });
   return (
-    <li
-      ref={setNodeRef}
+    <motion.li
+      ref={(node) => {
+        element.current = node;
+        setNodeRef(node);
+      }}
+      tabIndex={-1}
+      onFocus={() => (focusedRef.current = order.id)}
+      onClickCapture={onPress}
+      layout="position"
+      layoutId={order.id}
+      layoutDependency={place}
+      transition={instant ? { duration: 0 } : { type: "spring", stiffness: 300, damping: 32 }}
       {...listeners}
       className={`select-none [-webkit-touch-callout:none] ${isDragging ? "opacity-30" : ""} ${listeners ? "cursor-grab" : ""}`}
     >
       <BoardTicket db={db} order={order} now={now} />
-    </li>
+    </motion.li>
   );
 }

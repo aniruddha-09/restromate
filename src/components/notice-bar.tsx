@@ -24,7 +24,7 @@ export function NoticeBar() {
       {notice && (
         <div
           key={notice.id}
-          className={`pointer-events-auto flex max-w-xl items-center gap-3 rounded-control border-2 border-paper py-1.5 pr-1.5 pl-4 text-paper shadow-ticket ${notice.tone === "problem" ? "bg-tomato" : "bg-ink"}`}
+          className={`pointer-events-auto flex max-w-xl items-center gap-3 rounded-control border-2 transition duration-200 starting:translate-y-6 starting:opacity-0 border-paper py-1.5 pr-1.5 pl-4 text-paper shadow-ticket ${notice.tone === "problem" ? "bg-tomato" : "bg-ink"}`}
         >
           {notice.tone === "problem" && <Icon name="alert" />}
           <p className="py-2">{notice.text}</p>
