@@ -1,0 +1,146 @@
+# Pass: data model and folder plan
+
+Direction chosen: the rail. Stage 2 (design tokens, shared components, sample data, rules and saving) is built.
+
+## Main idea
+
+An **order** belongs to a table or a customer. Each time a waiter sends items, they go to the kitchen as a **round**. Adding two naan later creates round 2, so the kitchen never sees round 1 again.
+
+Status is stored on each item. The order's kitchen status is worked out from its items, so the two can never disagree.
+
+## Data model
+
+```ts
+type Paise = number; // whole paise only: ₹249.50 is 24950
+type Id = string;
+type Time = number;  // epoch milliseconds
+
+interface MenuItem {
+  id: Id;
+  name: string;
+  category: "starters" | "mains" | "breads" | "rice" | "drinks";
+  price: Paise;
+  veg: boolean;
+  soldOut: boolean;
+}
+
+interface Table {
+  id: Id;
+  number: number;
+  seats: number;
+  shape: "round" | "square" | "long";
+  position: { x: number; y: number };
+  orderId: Id | null;              // merged tables share one orderId
+  reservation: { name: string; guests: number; at: Time } | null;
+}
+
+type ItemStatus = "draft" | "new" | "cooking" | "ready" | "served" | "cancelled";
+
+interface OrderItem {
+  id: Id;
+  menuItemId: Id;
+  name: string;                    // copied, so menu edits never alter old bills
+  unitPrice: Paise;                // copied for the same reason
+  quantity: number;
+  note: string;
+  status: ItemStatus;
+  roundId: Id | null;              // null until sent to the kitchen
+}
+
+interface Round {
+  id: Id;
+  number: number;
+  sentAt: Time;                    // the late timer starts here
+}
+
+interface OrderBase {
+  id: Id;
+  number: number;
+  items: OrderItem[];
+  rounds: Round[];
+  discount: Discount | null;
+  tip: Paise;
+  payments: Payment[];
+  createdAt: Time;
+  billRequestedAt: Time | null;
+  closed: { reason: "paid" | "cancelled"; at: Time } | null;
+}
+
+type Order = OrderBase & (
+  | { type: "dine-in"; tableIds: Id[]; guests: number }
+  | { type: "takeaway"; customer: string }
+  | { type: "online"; customer: string; fulfilment: "pickup" | "delivery"; acceptance: Acceptance }
+);
+
+type Acceptance =
+  | { state: "pending" }
+  | { state: "accepted"; prepMinutes: number }
+  | { state: "rejected"; reason: string };
+
+type Discount =
+  | { kind: "percent"; basisPoints: number } // 10% is 1000
+  | { kind: "amount"; amount: Paise };
+
+interface Payment {
+  id: Id;
+  method: "cash" | "card" | "upi";
+  amount: Paise;
+  cashReceived: Paise | null;      // change due is cashReceived - amount
+  paidAt: Time;
+}
+```
+
+## Worked out, never stored
+
+| Value | Rule |
+|---|---|
+| Kitchen status | Any item cooking: Cooking. All new: New. A mix of new and finished: Cooking. All ready or served: Ready. All served: Served. Drafts and cancelled items are ignored. |
+| Table state | No order: Free or Reserved. No round sent: Ordering. Food outstanding: Waiting. All served: Eating. Bill requested: Needs bill. |
+| Late | Oldest round with unfinished items: warning at 10 minutes, late at 20. |
+| Bill | Subtotal, minus discount, plus 2.5% CGST and 2.5% SGST, plus tip. |
+
+**Waiting** is an addition to the original five table states. Without it, a table still waiting for food would be labelled "Eating".
+
+## Allowed status changes
+
+```
+draft -> new -> cooking -> ready -> served
+new or cooking -> cancelled
+```
+
+Undo restores the previous saved state; it is not a backward status change. An order closes as paid only when its payments cover the total and all its food is served, so a prepaid takeaway stays in the kitchen until pickup. A dine-in table can pay only after its food is served. Items are locked once any payment is taken. A closed order cannot be edited, and closing it frees all its tables.
+
+## Money rules
+
+- Each tax is rounded once per bill to the nearest paisa.
+- Equal split: leftover paise go one each to the first payers. ₹100 split three ways is ₹33.34, ₹33.33, ₹33.33.
+- Split by item: discount and tax are shared in proportion, with leftover paise given to the largest remainders, so the parts always equal the total.
+
+## Folders
+
+```
+src/
+  app/
+    orders/page.tsx            manager board and online orders
+    tables/page.tsx            waiter floor plan
+    tables/[id]/order/page.tsx take an order
+    kitchen/page.tsx
+    billing/page.tsx
+  features/                    screen-specific components
+    orders/  tables/  kitchen/  billing/
+  components/                  shared: Ticket, Button, StatusLabel, Dialog
+  domain/                      plain TypeScript with unit tests, no React
+    types.ts  status.ts  billing.ts  split.ts  timing.ts
+  data/
+    repository.ts              the interface screens depend on
+    local-repository.ts        localStorage and BroadcastChannel
+    seed.ts
+  store/                       Zustand store and undo history
+  config.ts                    late times and tax rates
+```
+
+Screens use the store, and the store uses `repository.ts`. Moving to Supabase later means adding one new repository file.
+
+## Known limit of version one
+
+If two tabs change the same order at the same instant, the last write wins. Supabase would handle this properly later.

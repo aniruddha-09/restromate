@@ -1,0 +1,59 @@
+import { config } from "@/config";
+import { allocate, percentOf } from "./money";
+import type { Discount, Id, Order, OrderItem, Paise } from "./types";
+
+export interface Bill {
+  items: OrderItem[];
+  subtotal: Paise;
+  discount: Paise;
+  taxable: Paise;
+  cgst: Paise;
+  sgst: Paise;
+  tip: Paise;
+  total: Paise;
+  paid: Paise;
+  due: Paise;
+}
+
+export function discountAmount(subtotal: Paise, discount: Discount | null): Paise {
+  if (!discount) return 0;
+  const wanted =
+    discount.kind === "percent" ? percentOf(subtotal, discount.basisPoints) : discount.amount;
+  return Math.min(subtotal, Math.max(0, wanted));
+}
+
+/** Unsent and cancelled items are never billed. */
+export function calculateBill(order: Order): Bill {
+  const items = order.items.filter((i) => i.status !== "draft" && i.status !== "cancelled");
+  const subtotal = items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
+  const discount = discountAmount(subtotal, order.discount);
+  const taxable = subtotal - discount;
+  const cgst = percentOf(taxable, config.tax.cgst);
+  const sgst = percentOf(taxable, config.tax.sgst);
+  const total = taxable + cgst + sgst + order.tip;
+  const paid = order.payments.reduce((sum, p) => sum + p.amount, 0);
+  const due = Math.max(0, total - paid);
+  return { items, subtotal, discount, taxable, cgst, sgst, tip: order.tip, total, paid, due };
+}
+
+export function splitEqually(total: Paise, people: number): Paise[] {
+  if (!Number.isInteger(people) || people < 1) throw new RangeError("Split needs at least 1 person");
+  return allocate(total, Array<number>(people).fill(1));
+}
+
+/** For each person, how many of each item (by item id) they are paying for. */
+export type ItemShare = Record<Id, number>;
+
+/** Discount, tax and tip follow the value of each person's items. */
+export function splitByItem(bill: Bill, people: readonly ItemShare[]): Paise[] {
+  for (const item of bill.items) {
+    const assigned = people.reduce((sum, share) => sum + (share[item.id] ?? 0), 0);
+    if (assigned !== item.quantity) {
+      throw new RangeError(`${item.name}: ${assigned} of ${item.quantity} assigned`);
+    }
+  }
+  const weights = people.map((share) =>
+    bill.items.reduce((sum, item) => sum + item.unitPrice * (share[item.id] ?? 0), 0),
+  );
+  return allocate(bill.total, weights);
+}

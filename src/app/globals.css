@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@theme {
+  --color-*: initial;
+  --color-ink: #1d2224;
+  --color-ink-soft: #3d4649;
+  --color-steel: #c9cfd0;
+  --color-steel-deep: #aeb6b8;
+  --color-steel-light: #e3e7e8;
+  --color-line: #596265;
+  --color-perforation: #a9afb0;
+  --color-paper: #ffffff;
+  --color-tomato: #c4281c;
+  --color-tomato-deep: #a01d13;
+  --color-turmeric: #f4b92f;
+  --color-leaf: #1e6b3a;
+
+  --font-sans: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-body: "Barlow", Arial, sans-serif;
+
+  --radius-control: 4px;
+  --radius-table: 8px;
+  --shadow-ticket: 0 10px 14px -6px rgb(20 26 28 / 0.38);
+  --shadow-table: 0 5px 8px -3px rgb(20 26 28 / 0.4);
+  --shadow-rail: 0 5px 8px rgb(20 26 28 / 0.35);
+}
+
+@layer base {
+  body {
+    background: var(--color-steel);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 1.25rem;
+    line-height: 1.25;
+    font-weight: 500;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px var(--color-paper);
+  }
+}
+
+@utility rail {
+  background: linear-gradient(#f5f7f7, #8d9698 55%, #667073);
+  box-shadow: var(--shadow-rail);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
