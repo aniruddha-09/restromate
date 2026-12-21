@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/button";
 import { Icon } from "@/components/icon";
 import { Screen } from "@/components/screen";
@@ -48,7 +48,14 @@ function Billing({ db, orderId }: { db: Database; orderId?: Id }) {
     .sort((a, b) => (b.closed?.at ?? 0) - (a.closed?.at ?? 0))
     .slice(0, PAID_SHOWN);
   // On a wide screen the most urgent bill is open from the start. A phone shows the list first.
-  const order = orderId ? [...open, ...paid].find((o) => o.id === orderId) : open[0];
+  // That bill then stays open, so paying it never puts another table's bill under the cursor.
+  const [firstId, setFirstId] = useState(open[0]?.id);
+  const bills = [...open, ...paid];
+  let order = bills.find((o) => o.id === (orderId ?? firstId));
+  if (!order && !orderId && open[0]) {
+    order = open[0];
+    setFirstId(order.id);
+  }
 
   return (
     <div className="lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] print:block">

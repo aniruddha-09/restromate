@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Button } from "@/components/button";
 import { Icon } from "@/components/icon";
 import { Quantity } from "@/components/quantity";
@@ -15,9 +15,13 @@ import { SplitByItem } from "./split-by-item";
 const choice =
   "min-h-12 min-w-12 rounded-control border-2 border-line bg-paper px-3.5 font-bold aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-paper disabled:opacity-60";
 
+/** Payments cannot be undone, so a double tap must not also pay the next share. */
+const DOUBLE_TAP = 600;
+
 export function PaymentPanel({ order, title }: { order: Order; title: string }) {
   const run = useApp((s) => s.run);
   const [assigning, setAssigning] = useState(false);
+  const lastPaid = useRef(-DOUBLE_TAP);
   const bill = calculateBill(order);
   const shares = billShares(order);
   const locked = order.payments.length > 0;
@@ -96,13 +100,15 @@ export function PaymentPanel({ order, title }: { order: Order; title: string }) 
             // A new share or amount starts with an empty form.
             key={`${person}-${amount}`}
             amount={amount}
-            onPay={(method, cashReceived) =>
+            onPay={(method, cashReceived) => {
+              if (performance.now() - lastPaid.current < DOUBLE_TAP) return;
+              lastPaid.current = performance.now();
               run(
                 `${title}: ${formatMoney(amount)} by ${methodNames[method] === "UPI" ? "UPI" : method}`,
                 (db, ctx) =>
                   recordPayment(db, { orderId: order.id, method, amount, cashReceived, person: shares ? person : undefined }, ctx),
-              )
-            }
+              );
+            }}
           />
         )}
         <Button size="large" className="mt-3 w-full" onClick={() => window.print()}>
