@@ -1,5 +1,5 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Role } from "@/domain/access";
+import { supabase } from "./supabase";
 
 export interface Membership {
   userId: string;
@@ -20,16 +20,6 @@ export interface StaffMember {
 
 /** A message that can be shown to staff as it is. */
 export class AccountError extends Error {}
-
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-export const isConnected = Boolean(url && key);
-
-let client: SupabaseClient | undefined;
-function supabase(): SupabaseClient {
-  if (!url || !key) throw new AccountError("The database is not connected yet.");
-  return (client ??= createClient(url, key));
-}
 
 const OFFLINE = "Could not reach the server. Check your connection and try again.";
 

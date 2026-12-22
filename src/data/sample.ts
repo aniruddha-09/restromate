@@ -1,47 +1,12 @@
-import type {
-  Category, Database, ItemStatus, MenuItem, Order, OrderBase, OrderSource, Table, Time,
-} from "@/domain/types";
-
-// name, price in rupees, veg
-const dishes: Record<Category, [string, number, boolean][]> = {
-  starters: [
-    ["Paneer Tikka", 280, true], ["Hara Bhara Kebab", 220, true], ["Samosa Chaat", 140, true],
-    ["Tandoori Chicken", 380, false], ["Chicken 65", 290, false], ["Amritsari Fish", 340, false],
-  ],
-  mains: [
-    ["Paneer Tikka Masala", 320, true], ["Kadai Paneer", 310, true], ["Dal Makhani", 260, true],
-    ["Chole Bhature", 210, true], ["Masala Dosa", 160, true], ["Butter Chicken", 380, false],
-    ["Mutton Rogan Josh", 460, false], ["Goan Fish Curry", 420, false],
-  ],
-  breads: [
-    ["Butter Naan", 60, true], ["Garlic Naan", 75, true], ["Tandoori Roti", 35, true],
-    ["Lachha Paratha", 65, true], ["Aloo Kulcha", 90, true],
-  ],
-  rice: [
-    ["Steamed Rice", 120, true], ["Jeera Rice", 150, true], ["Veg Pulao", 210, true],
-    ["Chicken Biryani", 340, false], ["Mutton Biryani", 440, false],
-  ],
-  drinks: [
-    ["Masala Chai", 50, true], ["Sweet Lassi", 110, true], ["Mango Lassi", 130, true],
-    ["Fresh Lime Soda", 90, true], ["Boondi Raita", 90, true], ["Gulab Jamun", 120, true],
-  ],
-};
-
-const slug = (name: string) => name.toLowerCase().replaceAll(" ", "-");
+import type { Database, ItemStatus, Order, OrderBase, OrderSource, Time } from "@/domain/types";
+import { createStarter } from "./starter";
 
 const MINUTE = 60_000;
 
-export function createSeed(now: Time): Database {
-  const menu: MenuItem[] = (Object.keys(dishes) as Category[]).flatMap((category) =>
-    dishes[category].map(([name, rupees, veg]) => ({
-      id: slug(name),
-      name,
-      category,
-      price: rupees * 100,
-      veg,
-      soldOut: name === "Amritsari Fish",
-    })),
-  );
+/** A busy evening, for tests only. */
+export function createSample(now: Time): Database {
+  const starter = createStarter();
+  const menu = starter.menu.map((m) => ({ ...m, soldOut: m.name === "Amritsari Fish" }));
 
   type Line = [name: string, quantity: number, status: ItemStatus, note?: string];
   const order = (
@@ -130,32 +95,17 @@ export function createSeed(now: Time): Database {
 
   const HALF_HOUR = 30 * MINUTE;
   const nextHalfHour = Math.ceil((now + 10 * MINUTE) / HALF_HOUR) * HALF_HOUR;
-  const layout: [seats: number, shape: Table["shape"], x: number, y: number][] = [
-    [2, "round", 0, 0], [4, "square", 1, 0], [2, "round", 2, 0],
-    [6, "long", 0, 1], [4, "square", 2, 1],
-    [4, "square", 0, 2], [6, "long", 1, 2],
-    [2, "round", 0, 3], [4, "square", 1, 3], [4, "round", 2, 3],
-    [4, "square", 0, 4], [6, "long", 1, 4],
-  ];
-  const tables: Table[] = layout.map(([seats, shape, x, y], index) => {
-    const number = index + 1;
-    const id = `table-${number}`;
-    return {
-      id,
-      number,
-      seats,
-      shape,
-      position: { x, y },
-      orderId:
-        orders.find((o) => o.type === "dine-in" && !o.closed && o.tableIds.includes(id))?.id ?? null,
-      reservation:
-        number === 6
-          ? { name: "Kavya", guests: 4, at: nextHalfHour }
-          : number === 12
-            ? { name: "Rohan", guests: 6, at: nextHalfHour + HALF_HOUR }
-            : null,
-    };
-  });
+  const tables = starter.tables.map((table) => ({
+    ...table,
+    orderId:
+      orders.find((o) => o.type === "dine-in" && !o.closed && o.tableIds.includes(table.id))?.id ?? null,
+    reservation:
+      table.number === 6
+        ? { name: "Kavya", guests: 4, at: nextHalfHour }
+        : table.number === 12
+          ? { name: "Rohan", guests: 6, at: nextHalfHour + HALF_HOUR }
+          : null,
+  }));
 
   return { version: 1, menu, tables, orders, nextOrderNumber: 49 };
 }

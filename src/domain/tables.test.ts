@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createSeed } from "@/data/seed";
+import { createSample } from "@/data/sample";
 import * as act from "./actions";
 import { calculateBill } from "./billing";
 import { describeTable } from "./describe";
@@ -14,7 +14,7 @@ const get = (d: Database, number: number) => d.orders.find((o) => o.number === n
 const table = (d: Database, number: number) => d.tables.find((t) => t.number === number)!;
 
 beforeEach(() => {
-  db = createSeed(now);
+  db = createSample(now);
 });
 
 describe("moving a table", () => {

@@ -1,6 +1,6 @@
 # Restromate: data model and rules
 
-Direction chosen: the rail. All seven stages are built.
+Direction chosen: the rail. All seven stages are built. Accounts and shared orders were added on Supabase after that.
 
 ## Main idea
 
@@ -140,7 +140,12 @@ Undo restores the previous saved state; it is not a backward status change. An o
 
 ## Live sync
 
-Every save tells the other tabs, which then load the saved data again. A tab also checks when it comes back into view. Undo reverses only what that tab changed, and refuses if someone has changed the same order since.
+- Each dish, table and order is one row in Supabase, holding the JSON described above. Every save raises the restaurant's revision and stamps it on the rows it wrote.
+- A device shows a change at once, then sends it with the version it was based on. If that is out of date, the server refuses it, and the device loads the newer rows and runs the same action again. If a rule now stops it, the person is told.
+- Every save has its own id, so a retry after a lost answer changes nothing.
+- Devices hear about changes from Supabase Realtime, and also check from time to time in case a message is lost.
+- Undo reverses only what that device changed, and refuses if someone has changed the same order since. An action that closes a paid order cannot be undone.
+- The database also checks roles: the kitchen can change only cooking status and sold-out dishes, waiters cannot touch money, cashiers cannot touch food, and nobody can change a paid order or remove a payment.
 
 ## Money rules
 
@@ -167,14 +172,17 @@ src/
   domain/                      plain TypeScript with unit tests, no React
     types.ts  actions.ts  status.ts  billing.ts  kitchen.ts  board.ts  undo.ts
   data/
-    repository.ts              the interface screens depend on
-    local-repository.ts        localStorage and BroadcastChannel
-    seed.ts
+    repository.ts              the interface the store depends on
+    shared-repository.ts       Supabase, with live updates
+    accounts.ts                sign-in, roles and staff
+    starter.ts                 the first menu and tables
   store/                       Zustand store and undo history
   config.ts                    late times and tax rates
+supabase/
+  migrations/                  the database, applied in order
 ```
 
-Screens use the store, and the store uses `repository.ts`. Moving to Supabase later means adding one new repository file.
+Screens use the store, and the store uses `repository.ts`.
 
 ## Accounts and roles
 
@@ -190,6 +198,6 @@ Screens use the store, and the store uses `repository.ts`. Moving to Supabase la
 - A ticket dropped by hand stays where it was put and does not animate again.
 - With reduced motion turned on, everything moves at once.
 
-## Known limit of version one
+## Known limits
 
-If two tabs change the same order at the same instant, the last write wins. Supabase would handle this properly later.
+The database checks who may change what, and the app checks the finer rules, such as which status comes next or whether a payment matches the bill. Someone with a login and technical skill could skip those finer checks within their own role.

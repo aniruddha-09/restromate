@@ -6,6 +6,7 @@ const folder = fileURLToPath(new URL("./migrations/", import.meta.url));
 
 /** The parts of a Supabase project that the migrations rely on. */
 const supabase = `
+  create publication supabase_realtime;
   create role anon nologin;
   create role authenticated nologin;
   create schema auth;

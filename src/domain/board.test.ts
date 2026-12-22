@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createSeed } from "@/data/seed";
+import { createSample } from "@/data/sample";
 import * as act from "./actions";
 import { advanceOrder, columnOf, isPending, matchesSearch, nextStep, orderTotal, promisedAt, type Column } from "./board";
 import { kitchenTickets } from "./kitchen";
@@ -15,7 +15,7 @@ const get = (d: Database, number: number) => d.orders.find((o) => o.number === n
 const advance = (d: Database, number: number, to: Column) => advanceOrder(d, get(d, number).id, to, ctx);
 
 beforeEach(() => {
-  db = createSeed(now);
+  db = createSample(now);
 });
 
 describe("moving orders along the board", () => {

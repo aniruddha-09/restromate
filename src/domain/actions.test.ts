@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createSeed } from "@/data/seed";
+import { createSample } from "@/data/sample";
 import * as act from "./actions";
 import { calculateBill } from "./billing";
 import { canChangeStatus, orderStatus, tableState } from "./status";
@@ -23,7 +23,7 @@ const move = (d: Database, number: number, status: "cooking" | "ready" | "served
 
 beforeEach(() => {
   id = 0;
-  db = createSeed(now);
+  db = createSample(now);
 });
 
 describe("sample data", () => {

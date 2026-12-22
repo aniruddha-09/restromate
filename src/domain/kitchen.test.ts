@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createSeed } from "@/data/seed";
+import { createSample } from "@/data/sample";
 import * as act from "./actions";
 import { dishTotals, kitchenTickets, listTitles } from "./kitchen";
 import type { Database } from "./types";
@@ -11,7 +11,7 @@ let db: Database;
 const get = (d: Database, number: number) => d.orders.find((o) => o.number === number)!;
 
 beforeEach(() => {
-  db = createSeed(now);
+  db = createSample(now);
 });
 
 describe("kitchenTickets", () => {

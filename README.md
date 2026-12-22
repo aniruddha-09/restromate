@@ -1,6 +1,6 @@
 # Restromate
 
-A restaurant order system with one screen for each job. A waiter sends an order, it slides onto the kitchen rail, the manager follows it on a board, and the cashier splits the bill and prints the receipt. Every open tab stays in step.
+A restaurant order system with one screen for each job. A waiter sends an order, it slides onto the kitchen rail, the manager follows it on a board, and the cashier splits the bill and prints the receipt. Every device stays in step.
 
 ![Manager's board with orders in five columns](docs/orders.jpg)
 
@@ -40,14 +40,14 @@ The first person opens a restaurant and becomes its manager. Staff create their 
 | Cashier | Billing |
 | Manager | Every screen, and staff |
 
-Orders are still sample data saved in each browser. Moving them to the shared database is the next step.
+A new restaurant starts with 30 dishes and 12 tables, so you can take an order straight away.
 
 ## Try this
 
-1. Open **Kitchen** and **Waiter** in two windows side by side.
-2. As the waiter, tap a free table, seat guests, add dishes and send the order. It slides onto the kitchen rail.
-3. In the kitchen, start it and mark it ready. The waiter's table changes to "Food ready".
-4. Serve the food, ask for the bill, then open **Cashier**.
+1. Sign in on two devices, or in two browsers, and open **Kitchen** on one and **Tables** on the other.
+2. On Tables, tap a free table, seat guests, add dishes and send the order. It slides onto the kitchen rail.
+3. In the kitchen, start it and mark it ready. The table changes to "Food ready".
+4. Serve the food, ask for the bill, then open **Billing**.
 5. Split the bill, take cash and print the receipt. The table is free again.
 
 ## What it does
@@ -66,7 +66,8 @@ Next.js, React, TypeScript, Supabase, Tailwind CSS, Motion, dnd-kit and Zustand.
 - **Order status is worked out, not stored.** It comes from the dishes, so an order and its dishes cannot disagree.
 - **Undo is per change.** It reverses only what you did, and refuses if someone has changed the same order since.
 - **Access is decided in the database.** The browser can only call a few checked functions, so changing the address or the code in a browser gives nobody a new role. The tests run those rules in a real Postgres.
-- **Storage is one file.** Screens never touch `localStorage`. Adding a server means writing another `src/data/repository.ts` implementation.
+- **Changes show at once and are checked by the server.** Each order has a version. If two people change it together, the second change runs again on the newer order, or its owner is told why it cannot.
+- **A payment is never saved twice.** Every save has its own number, so sending it again after a lost connection does nothing.
 
 See [PLAN.md](PLAN.md) for the data model and every rule.
 
@@ -76,11 +77,12 @@ Everything works from the keyboard, and each drag has a button that does the sam
 
 ## Limits
 
-- Accounts are shared, but orders are not yet. Tabs stay in step with each other, and separate devices do not.
+- The menu, prices and tables cannot be edited in the app yet.
+- The late timers use each device's own clock.
+- Changes made without a connection wait in the open page, so closing it loses them.
 - There is no password reset until an email service is added.
 - Payments are recorded only. No money moves, and there are no refunds.
 - Takeaway orders cannot be created by hand yet.
-- If two tabs change the same order at the same instant, the last one wins.
 
 ## Commands
 

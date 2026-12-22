@@ -1,5 +1,14 @@
 import type { Database } from "./types";
 
+/** Ignores the order of keys and missing values, both of which the database may change. */
+function same(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const [x, y] = [a as Record<string, unknown>, b as Record<string, unknown>];
+  return [...new Set([...Object.keys(x), ...Object.keys(y)])].every((key) => same(x[key], y[key]));
+}
+
 type Row = { id: string };
 interface Change<T extends Row> {
   before: T | undefined;
@@ -36,7 +45,7 @@ function revert<T extends Row>(rows: T[], list: Change<T>[]): T[] | null {
   for (const { before, after } of list) {
     const id = (before ?? after)!.id;
     const current = next.find((r) => r.id === id);
-    if (JSON.stringify(current) !== JSON.stringify(after)) return null;
+    if (!same(current, after)) return null;
     if (!before) next = next.filter((r) => r.id !== id);
     else if (!current) next = [...next, before];
     else next = next.map((r) => (r.id === id ? before : r));

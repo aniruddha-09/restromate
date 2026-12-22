@@ -2,17 +2,34 @@
 
 import { createContext, use, useEffect, useState, useSyncExternalStore } from "react";
 import { useStore } from "zustand";
-import { localRepository } from "@/data/local-repository";
+import { sharedRepository } from "@/data/shared-repository";
+import { createStarter } from "@/data/starter";
+import { useAccount, useMember } from "@/features/account/account-provider";
 import { createAppStore, type AppState } from "./create-store";
 
 const StoreContext = createContext<ReturnType<typeof createAppStore> | null>(null);
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const [store] = useState(() => createAppStore(localRepository));
+  const { role } = useMember();
+  const { refresh } = useAccount();
+  const [store] = useState(() =>
+    createAppStore(sharedRepository, {
+      starter: role === "manager" ? createStarter : undefined,
+      onAccessLost: () => void refresh(),
+    }),
+  );
   useEffect(() => {
     void store.getState().load();
     return store.getState().connect();
   }, [store]);
+  // Closing the page now would lose changes the server has not seen.
+  const unsaved = useStore(store, (s) => s.unsaved > 0);
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [unsaved]);
   return <StoreContext value={store}>{children}</StoreContext>;
 }
 

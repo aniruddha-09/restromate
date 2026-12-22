@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { accounts, isConnected, type Membership } from "@/data/accounts";
+import { accounts, type Membership } from "@/data/accounts";
+import { isConnected } from "@/data/supabase";
 import type { Role } from "@/domain/access";
 
 type Account =

@@ -1,0 +1,321 @@
+import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { AccessLostError, RefusedError, type Catchup, type Repository, type Save } from "@/data/repository";
+import { createStarter } from "@/data/starter";
+import {
+  adjustBill, addItem, freeTable, joinTables, openTable, recordPayment, requestBill, sendToKitchen, setItemStatus, setSoldOut,
+} from "@/domain/actions";
+import type { Database, Order } from "@/domain/types";
+import { createAppStore } from "@/store/create-store";
+import { createTestDatabase } from "./test-database";
+
+let db: Awaited<ReturnType<typeof createTestDatabase>>;
+let ids: Record<"manager" | "waiter" | "kitchen" | "cashier" | "rival", string>;
+
+beforeAll(async () => {
+  db = await createTestDatabase();
+});
+
+beforeEach(async () => {
+  await db.pg.exec("truncate auth.users, restaurants cascade");
+  const add = (name: string) => db.addUser(`${name}@example.com`);
+  ids = {
+    manager: await add("manager"), waiter: await add("waiter"), kitchen: await add("kitchen"),
+    cashier: await add("cashier"), rival: await add("rival"),
+  };
+  await db.as(ids.manager, "select create_restaurant('Spice Route', 'Manager')");
+  await db.as(ids.rival, "select create_restaurant('Rival', 'Rival')");
+  const [{ m }] = await db.as<{ m: { joinCode: string } }>(ids.manager, "select my_membership() as m");
+  for (const role of ["waiter", "kitchen", "cashier"] as const) {
+    await db.as(ids[role], "select join_restaurant($1, $2)", [m.joinCode, role]);
+    await db.as(ids.manager, "select set_staff_role($1, $2)", [ids[role], role]);
+  }
+});
+
+/** The same calls the browser makes, straight into Postgres. */
+function repositoryFor(user: string) {
+  const link = { up: true, loseNextAnswer: false, saves: 0 };
+  const call = async <T>(sql: string, values: unknown[]): Promise<T> => {
+    if (!link.up) throw new Error("offline");
+    try {
+      return (await db.as<{ v: T }>(user, sql, values))[0].v;
+    } catch (error) {
+      const { code, message } = error as { code?: string; message: string };
+      if (code === "P0002") throw new AccessLostError(message);
+      if (code === "P0001") throw new RefusedError(message);
+      throw error;
+    }
+  };
+  const repository: Repository = {
+    load: (since) => call<Catchup>("select load_changes($1) as v", [since]),
+    async save(save: Save) {
+      link.saves += 1;
+      const revision = await call<number | null>("select save_changes($1, $2::jsonb, $3, $4) as v", [
+        save.id, JSON.stringify(save.changes), save.numberFrom, save.numberTo,
+      ]);
+      if (link.loseNextAnswer) {
+        link.loseNextAnswer = false;
+        throw new Error("the answer was lost");
+      }
+      return revision;
+    },
+    subscribe(onChange) {
+      check = () => onChange();
+      return () => {};
+    },
+  };
+  let check = () => {};
+  return { repository, link, check: () => check() };
+}
+
+async function device(role: keyof typeof ids) {
+  const { repository, link, check } = repositoryFor(ids[role]);
+  const lost = vi.fn();
+  const store = createAppStore(repository, {
+    starter: role === "manager" || role === "rival" ? createStarter : undefined, onAccessLost: lost, retryAfter: 10,
+  });
+  store.getState().connect();
+  await store.getState().load();
+  const settled = () => vi.waitFor(() => expect(store.getState().unsaved).toBe(0), { timeout: 3_000 });
+  await settled();
+  return {
+    store, link, lost, settled, check,
+    db: () => store.getState().db!,
+    notice: () => store.getState().notice?.text,
+    do: (label: string, action: Parameters<ReturnType<typeof store.getState>["run"]>[1]) =>
+      store.getState().run(label, action, { undoable: true }),
+    /** Hears about what others did. */
+    async hear(expected: (db: Database) => boolean) {
+      check();
+      await vi.waitFor(() => expect(expected(store.getState().db!)).toBe(true));
+    },
+  };
+}
+
+const orderAt = (d: Database, table: string): Order =>
+  d.orders.find((o) => o.id === d.tables.find((t) => t.id === table)?.orderId)!;
+const dish = (d: Database, table: string, menuItemId: string, quantity = 1) => ({ orderId: orderAt(d, table).id, menuItemId, quantity });
+
+/** Seats table 1 and sends one butter naan. */
+async function sendOne(waiter: Awaited<ReturnType<typeof device>>, table = "table-1") {
+  waiter.do("Seat", (d, c) => openTable(d, table, 2, c));
+  waiter.do("Add", (d, c) => addItem(d, dish(d, table, "butter-naan"), c));
+  waiter.do("Send", (d, c) => sendToKitchen(d, orderAt(d, table).id, c));
+  await waiter.settled();
+}
+const move = (d: Awaited<ReturnType<typeof device>>, status: "cooking" | "ready" | "served", table = "table-1") =>
+  d.do(status, (x, c) => {
+    const order = orderAt(x, table);
+    return setItemStatus(x, { orderId: order.id, itemIds: order.items.map((i) => i.id), status }, c);
+  });
+
+describe("sharing", () => {
+  test("a new restaurant starts with a menu and tables, and no orders", async () => {
+    const manager = await device("manager");
+    expect([manager.db().tables.length, manager.db().menu.length, manager.db().orders.length]).toEqual([12, 30, 0]);
+    const waiter = await device("waiter");
+    expect(waiter.db()).toEqual(manager.db());
+  });
+
+  test("one order passes through every role and ends paid", async () => {
+    const manager = await device("manager");
+    const [waiter, kitchen, cashier] = [await device("waiter"), await device("kitchen"), await device("cashier")];
+    await sendOne(waiter);
+    await kitchen.hear((d) => d.orders.length === 1);
+    move(kitchen, "cooking");
+    move(kitchen, "ready");
+    await kitchen.settled();
+    await waiter.hear((d) => orderAt(d, "table-1").items[0].status === "ready");
+    move(waiter, "served");
+    waiter.do("Bill", (d, c) => requestBill(d, orderAt(d, "table-1").id, c));
+    await waiter.settled();
+    await cashier.hear((d) => typeof orderAt(d, "table-1")?.billRequestedAt === "number");
+    cashier.do("Pay", (d, c) => recordPayment(d, { orderId: orderAt(d, "table-1").id, method: "upi", amount: 6_300 }, c));
+    await cashier.settled();
+    await manager.hear((d) => d.orders[0]?.closed?.reason === "paid" && d.tables[0].orderId === null);
+    expect(cashier.store.getState().undo).toHaveLength(0);
+  });
+
+  test("two waiters changing the same order both keep their work", async () => {
+    await device("manager");
+    const [a, b] = [await device("waiter"), await device("waiter")];
+    a.do("Seat", (d, c) => openTable(d, "table-1", 2, c));
+    await a.settled();
+    await b.hear((d) => d.orders.length === 1);
+    a.do("Add", (d, c) => addItem(d, dish(d, "table-1", "butter-naan"), c));
+    b.do("Add", (d, c) => addItem(d, dish(d, "table-1", "masala-chai"), c));
+    await Promise.all([a.settled(), b.settled()]);
+    await a.hear((d) => orderAt(d, "table-1").items.length === 2);
+    await b.hear((d) => orderAt(d, "table-1").items.length === 2);
+    expect(a.db()).toEqual(b.db());
+  });
+
+  test("two tables opened at the same moment get different order numbers", async () => {
+    await device("manager");
+    const [a, b] = [await device("waiter"), await device("waiter")];
+    a.do("Seat", (d, c) => openTable(d, "table-1", 2, c));
+    b.do("Seat", (d, c) => openTable(d, "table-2", 2, c));
+    await Promise.all([a.settled(), b.settled()]);
+    await a.hear((d) => d.orders.length === 2);
+    expect(a.db().orders.map((o) => o.number).sort()).toEqual([1, 2]);
+  });
+
+  test("only one of two waiters gets a table, and the other is told", async () => {
+    await device("manager");
+    const [a, b] = [await device("waiter"), await device("waiter")];
+    a.do("Seat", (d, c) => openTable(d, "table-1", 2, c));
+    b.do("Seat", (d, c) => openTable(d, "table-1", 4, c));
+    await Promise.all([a.settled(), b.settled()]);
+    await a.hear((d) => d.orders.length === 1);
+    expect([a.notice(), b.notice()].filter((n) => n?.includes("already has an order"))).toHaveLength(1);
+  });
+
+  test("changes made without a connection are saved when it returns", async () => {
+    await device("manager");
+    const waiter = await device("waiter");
+    waiter.link.up = false;
+    waiter.do("Seat", (d, c) => openTable(d, "table-1", 2, c));
+    waiter.do("Add", (d, c) => addItem(d, dish(d, "table-1", "butter-naan"), c));
+    await vi.waitFor(() => expect(waiter.store.getState().offline).toBe(true));
+    expect(orderAt(waiter.db(), "table-1").items).toHaveLength(1);
+    waiter.link.up = true;
+    await waiter.settled();
+    expect(waiter.store.getState().offline).toBe(false);
+    expect(orderAt((await device("cashier")).db(), "table-1").items).toHaveLength(1);
+  });
+
+  test("a payment is taken once, even when the answer is lost", async () => {
+    await device("manager");
+    const waiter = await device("waiter");
+    await sendOne(waiter);
+    const manager = await device("manager");
+    for (const status of ["cooking", "ready", "served"] as const) move(manager, status);
+    manager.do("Split", (d) => adjustBill(d, orderAt(d, "table-1").id, { tip: 100 }));
+    await manager.settled();
+    manager.link.loseNextAnswer = true;
+    const before = manager.link.saves;
+    manager.do("Part", (d, c) => recordPayment(d, { orderId: d.orders[0].id, method: "cash", amount: 1_000, cashReceived: 1_000 }, c));
+    await manager.settled();
+    expect(manager.link.saves).toBe(before + 2);
+    expect((await device("cashier")).db().orders[0].payments).toHaveLength(1);
+  });
+
+  test("undo works across devices, and stops once someone has built on the change", async () => {
+    await device("manager");
+    const [waiter, kitchen] = [await device("waiter"), await device("kitchen")];
+    kitchen.do("Sold out", (d) => setSoldOut(d, "masala-chai", true));
+    await kitchen.settled();
+    kitchen.store.getState().undoLast();
+    await kitchen.settled();
+    await waiter.hear((d) => !d.menu.find((m) => m.id === "masala-chai")!.soldOut);
+    await sendOne(waiter);
+    await kitchen.hear((d) => d.orders.length === 1);
+    move(kitchen, "cooking");
+    await kitchen.settled();
+    await waiter.hear((d) => d.orders[0].items[0].status === "cooking");
+    waiter.store.getState().undoLast();
+    expect(waiter.notice()).toContain("has changed since");
+  });
+
+  test("joining tables and undoing it reaches everyone", async () => {
+    await device("manager");
+    const waiter = await device("waiter");
+    await sendOne(waiter, "table-1");
+    await sendOne(waiter, "table-2");
+    waiter.do("Join", (d) => joinTables(d, "table-1", "table-2"));
+    await waiter.settled();
+    const cashier = await device("cashier");
+    expect(cashier.db().orders).toHaveLength(1);
+    waiter.store.getState().undoLast();
+    await waiter.settled();
+    await cashier.hear((d) => d.orders.length === 2);
+  });
+
+  test("losing access is reported", async () => {
+    await device("manager");
+    const waiter = await device("waiter");
+    await db.as(ids.manager, "select remove_staff($1)", [ids.waiter]);
+    waiter.do("Seat", (d, c) => openTable(d, "table-1", 2, c));
+    await vi.waitFor(() => expect(waiter.lost).toHaveBeenCalled());
+  });
+});
+
+describe("who may change what", () => {
+  const refused = async (who: Awaited<ReturnType<typeof device>>, action: Parameters<typeof who.do>[1]) => {
+    who.do("Try", action);
+    await who.settled();
+    expect(who.notice()).toContain("Your role cannot do this");
+  };
+
+  test("each role is kept to its own work", async () => {
+    const manager = await device("manager");
+    const waiter = await device("waiter");
+    await sendOne(waiter);
+    const [kitchen, cashier] = [await device("kitchen"), await device("cashier")];
+    const first = (d: Database) => d.orders[0];
+    const edit = (change: (o: Order) => Partial<Order>) => (d: Database) =>
+      ({ ...d, orders: d.orders.map((o) => ({ ...o, ...change(o) }) as Order) });
+
+    await refused(kitchen, (d) => adjustBill(d, first(d).id, { tip: 100 }));
+    await refused(kitchen, edit((o) => ({ items: o.items.map((i) => ({ ...i, unitPrice: 1 })) })));
+    await refused(kitchen, edit((o) => ({ items: o.items.map((i) => ({ ...i, status: "served" })) })));
+    await refused(kitchen, (d, c) => openTable(d, "table-2", 2, c));
+    await refused(waiter, (d) => adjustBill(d, first(d).id, { discount: { kind: "percent", basisPoints: 1_000 } }));
+    await refused(waiter, (d) => ({ ...d, menu: d.menu.map((m) => ({ ...m, price: 1 })) }));
+    await refused(waiter, edit(() => ({ closed: { reason: "paid", at: 1 } })));
+    await refused(cashier, (d, c) => setItemStatus(d, { orderId: first(d).id, itemIds: [first(d).items[0].id], status: "cooking" }, c));
+    await refused(cashier, (d) => setSoldOut(d, "masala-chai", true));
+    await refused(cashier, (d, c) => openTable(d, "table-2", 2, c));
+    expect((await device("manager")).db()).toEqual({ ...manager.db(), ...waiter.db() });
+  });
+
+  test("nobody can change a paid order or take back a payment", async () => {
+    const manager = await device("manager");
+    await sendOne(await device("waiter"));
+    await manager.hear((d) => d.orders.length === 1);
+    for (const status of ["cooking", "ready", "served"] as const) move(manager, status);
+    manager.do("Part", (d, c) => recordPayment(d, { orderId: d.orders[0].id, method: "upi", amount: 300 }, c));
+    await manager.settled();
+    await refused(manager, (d) => ({ ...d, orders: d.orders.map((o) => ({ ...o, payments: [] })) }));
+    manager.do("Rest", (d, c) => recordPayment(d, { orderId: d.orders[0].id, method: "upi", amount: 6_000 }, c));
+    await manager.settled();
+    expect(manager.db().orders[0].closed?.reason).toBe("paid");
+    await refused(manager, (d) => ({ ...d, orders: d.orders.map((o) => ({ ...o, tip: 5 })) }));
+    await refused(manager, (d) => ({ ...d, orders: [] }));
+  });
+
+  test("a waiter can free a table nobody ordered at", async () => {
+    await device("manager");
+    const waiter = await device("waiter");
+    waiter.do("Seat", (d, c) => openTable(d, "table-1", 2, c));
+    waiter.do("Free", (d, c) => freeTable(d, orderAt(d, "table-1").id, c));
+    await waiter.settled();
+    expect(waiter.notice()).toBe("Free");
+  });
+
+  test("restaurants never see each other, and strangers see nothing", async () => {
+    const [manager, rival] = [await device("manager"), await device("rival")];
+    await sendOne(await device("waiter"));
+    await rival.hear((d) => d.tables.length === 12);
+    expect(rival.db().orders).toHaveLength(0);
+    expect(manager.db().tables).toHaveLength(12);
+    const pulses = await db.as(ids.rival, "select * from pulses");
+    expect(pulses).toHaveLength(1);
+    const outsider = await db.addUser("outsider@example.com");
+    expect(await db.as(outsider, "select * from pulses")).toHaveLength(0);
+    await expect(db.as(outsider, "select load_changes(0)")).rejects.toThrow("no longer have access");
+    await expect(db.as(null, "select load_changes(0)")).rejects.toThrow("permission denied");
+    for (const table of ["records", "saves"]) {
+      await expect(db.as(ids.manager, `select * from ${table}`)).rejects.toThrow("permission denied");
+    }
+    await expect(db.as(ids.manager, "update pulses set revision = 9")).rejects.toThrow("permission denied");
+  });
+
+  test("orders closed over a day ago are left out of a fresh start", async () => {
+    await device("manager");
+    const waiter = await device("waiter");
+    waiter.do("Seat", (d, c) => openTable(d, "table-1", 2, c));
+    waiter.do("Free", (d, c) => freeTable(d, orderAt(d, "table-1").id, { ...c, now: c.now - 2 * 86_400_000 }));
+    await waiter.settled();
+    expect((await device("cashier")).db().orders).toHaveLength(0);
+  });
+});

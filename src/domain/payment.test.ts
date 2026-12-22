@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createSeed } from "@/data/seed";
+import { createSample } from "@/data/sample";
 import * as act from "./actions";
 import { billShares, calculateBill, cashSuggestions } from "./billing";
 import { parseMoney } from "./money";
@@ -17,7 +17,7 @@ const payShare = (d: Database, person: number, amount = billShares(get(d, 39))![
 const sum = (parts: number[]) => parts.reduce((a, b) => a + b, 0);
 
 beforeEach(() => {
-  db = createSeed(now);
+  db = createSample(now);
 });
 
 describe("adjusting a bill", () => {

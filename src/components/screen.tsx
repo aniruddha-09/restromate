@@ -29,7 +29,8 @@ export function Screen({
 }) {
   const status = useApp((s) => s.status);
   const db = useApp((s) => s.db);
-  const reset = useApp((s) => s.reset);
+  const load = useApp((s) => s.load);
+  const offline = useApp((s) => s.offline);
   const pathname = usePathname();
   const links = screensFor(useMember().role);
   const main = useRef<HTMLElement>(null);
@@ -76,11 +77,19 @@ export function Screen({
                 ))}
               </nav>
             )}
-            <AccountMenu onReset={reset} />
+            <AccountMenu />
           </div>
         )}
       </header>
       <div className="rail relative z-10 h-4 print:hidden sm:h-6" />
+      <div role="status" className="print:hidden">
+        {offline && (
+          <p className="flex items-center justify-center gap-2 bg-turmeric px-4 py-2.5 text-center font-bold">
+            <Icon name="alert" />
+            No connection. Keep this page open, and your changes will be saved when it returns.
+          </p>
+        )}
+      </div>
       <main ref={main} id={mainId} tabIndex={-1} className="outline-none">
         {status === "loading" && (
           <div role="status" className="grid grid-cols-[repeat(auto-fill,minmax(14.5rem,1fr))] gap-4 px-4 sm:px-8">
@@ -89,8 +98,8 @@ export function Screen({
           </div>
         )}
         {status === "error" && (
-          <ScreenState title="Orders did not load" text="The data saved in this browser is damaged. Resetting replaces it with fresh sample data.">
-            <Button look="danger" size="large" onClick={reset}>Reset demo</Button>
+          <ScreenState title="Orders did not load" text="The server did not answer. Check your connection.">
+            <Button look="primary" size="large" onClick={() => void load()}>Try again</Button>
           </ScreenState>
         )}
         {status === "ready" && db && children(db)}

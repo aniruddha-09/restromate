@@ -5,10 +5,13 @@ import { Button } from "@/components/button";
 import { Dialog } from "@/components/dialog";
 import { accounts } from "@/data/accounts";
 import { roleNames } from "@/domain/access";
+import { countOf } from "@/domain/describe";
+import { useApp } from "@/store/provider";
 import { useMember } from "./account-provider";
 
-export function AccountMenu({ onReset }: { onReset: () => void }) {
+export function AccountMenu() {
   const member = useMember();
+  const unsaved = useApp((s) => s.unsaved);
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -19,19 +22,8 @@ export function AccountMenu({ onReset }: { onReset: () => void }) {
       {open && (
         <Dialog title={member.name} onClose={() => setOpen(false)}>
           <p className="mb-5 text-2xl">{roleNames[member.role]} at {member.restaurantName}</p>
-          <div className="flex flex-col gap-3">
-            <Button look="primary" size="large" onClick={() => void accounts.signOut()}>Sign out</Button>
-            {/* Until orders move to the shared database, each browser still has sample orders. */}
-            <Button
-              size="large"
-              onClick={() => {
-                onReset();
-                setOpen(false);
-              }}
-            >
-              Reset sample orders
-            </Button>
-          </div>
+          {unsaved > 0 && <p className="mb-4 font-bold text-tomato">{countOf(unsaved, "change")} not saved yet. Signing out now would lose {unsaved === 1 ? "it" : "them"}.</p>}
+          <Button look="primary" size="large" className="w-full" onClick={() => void accounts.signOut()}>Sign out</Button>
         </Dialog>
       )}
     </>

@@ -140,7 +140,7 @@ function SeatGuests({ table, onClose }: { table: Table; onClose: () => void }) {
         size="large"
         className="w-full"
         onClick={() => {
-          const seated = run("Seated", (d, ctx) => openTable(d, table.id, guests, ctx), { quiet: true });
+          const seated = run(`Seat table ${table.number}`, (d, ctx) => openTable(d, table.id, guests, ctx), { quiet: true });
           onClose();
           if (seated) router.push(`/tables/${table.id}/order`);
         }}

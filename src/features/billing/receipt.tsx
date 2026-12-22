@@ -4,6 +4,7 @@ import { calculateBill } from "@/domain/billing";
 import { orderTitle, typeNames } from "@/domain/describe";
 import { formatMoney } from "@/domain/money";
 import type { Database, Order } from "@/domain/types";
+import { useMember } from "@/features/account/account-provider";
 
 const stamp = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" });
 export const methodNames = { cash: "Cash", card: "Card", upi: "UPI" };
@@ -14,10 +15,11 @@ const rate = (basisPoints: number) => `${basisPoints / 100}%`;
 export function Receipt({ db, order }: { db: Database; order: Order }) {
   const bill = calculateBill(order);
   const { discount } = order;
+  const { restaurantName } = useMember();
   return (
     <article className={`${order.closed ? "animate-feed print:animate-none" : ""} bg-paper px-6 pt-7 pb-6 shadow-ticket print:w-[72mm] print:p-0 print:text-[11pt] print:shadow-none`}>
       <header className="border-b-2 border-ink pb-4 text-center">
-        <p className="text-[2.75rem] leading-none font-bold print:text-[22pt]">{config.restaurantName}</p>
+        <p className="text-[2.75rem] leading-none font-bold [overflow-wrap:anywhere] print:text-[22pt]">{restaurantName}</p>
         <h2 className="mt-3 text-2xl font-bold print:text-[13pt]">
           {order.closed ? "Receipt" : "Bill"} for {orderTitle(order, db.tables).replace("Table", "table")}
         </h2>
