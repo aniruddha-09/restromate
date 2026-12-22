@@ -33,9 +33,14 @@ export const screens: ScreenLink[] = [
   { href: "/setup", name: "Setup", roles: ["manager"] },
 ];
 
+/** Screens where a new online order can be accepted or rejected. */
+export const answerScreens = ["/orders", "/takeaway"];
+
 const isWithin = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
 
 export const screensFor = (role: Role): ScreenLink[] => screens.filter((s) => s.roles.includes(role));
+
+export const canAnswerOnline = (role: Role): boolean => screensFor(role).some((s) => answerScreens.includes(s.href));
 
 export const homeOf = (role: Role): string => screensFor(role)[0].href;
 

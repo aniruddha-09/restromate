@@ -149,6 +149,7 @@ Undo restores the previous saved state; it is not a backward status change. An o
 - The order's id is made on the customer's device. Sending it again orders nothing twice, and only someone who holds it can follow the order.
 - One phone number can have 3 orders waiting for an answer, and a restaurant 20.
 - A new online order waits above the board and the takeaway list. Its items stay unsent, so the kitchen sees nothing until it is accepted.
+- Every device that can answer rings on arrival and every 20 seconds until nothing is waiting. Each device can turn this off. While the browser blocks sound, the page says so.
 - Accepting sets a prep time and starts the kitchen timer. An order with a sold-out dish cannot be accepted.
 - Rejecting needs a reason, which the customer sees. Both can be undone.
 - Once accepted, it is handled on the takeaway screen like any other pickup.

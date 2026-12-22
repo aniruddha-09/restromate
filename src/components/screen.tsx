@@ -3,18 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useId, useRef } from "react";
-import { screensFor } from "@/domain/access";
+import { answerScreens, screensFor } from "@/domain/access";
 import { isPending } from "@/domain/board";
 import type { Database } from "@/domain/types";
 import { useMember } from "@/features/account/account-provider";
 import { AccountMenu } from "@/features/account/account-menu";
+import { SoundReminder } from "@/features/orders/order-bell";
 import { useApp } from "@/store/provider";
 import { Button } from "./button";
 import { Icon } from "./icon";
 import { ScreenState, TicketSkeleton } from "./screen-state";
-
-/** Screens where a new online order can be accepted or rejected. */
-const answers = ["/orders", "/takeaway"];
 
 /** The frame around every screen: header, steel rail, and the loading and error states. */
 export function Screen({
@@ -79,7 +77,7 @@ export function Screen({
                   >
                     <span>
                       {screen.name}
-                      {pending > 0 && answers.includes(screen.href) && (
+                      {pending > 0 && answerScreens.includes(screen.href) && (
                         <span className="ml-1.5 inline-grid h-6 min-w-6 place-items-center rounded-full bg-turmeric px-1.5 text-lg leading-none font-bold text-ink">
                           {pending}
                           <span className="sr-only"> to answer</span>
@@ -102,6 +100,7 @@ export function Screen({
             No connection. Keep this page open, and your changes will be saved when it returns.
           </p>
         )}
+        <SoundReminder />
       </div>
       <main ref={main} id={mainId} tabIndex={-1} className="outline-none">
         {status === "loading" && (

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { homeOf, redirectFor, roles, screensFor } from "./access";
+import { canAnswerOnline, homeOf, redirectFor, roles, screensFor } from "./access";
 
 test("each role starts on its own screen", () => {
   expect(roles.map(homeOf)).toEqual(["/tables", "/kitchen", "/billing", "/orders"]);
@@ -14,6 +14,10 @@ test("staff are sent home from screens that are not theirs", () => {
   expect(redirectFor("kitchen", "/takeaway")).toBe("/kitchen");
   expect(redirectFor("cashier", "/takeaway/order-1")).toBeNull();
   expect(redirectFor("waiter", "/tables/table-3/order")).toBeNull();
+});
+
+test("everyone but the kitchen can answer online orders", () => {
+  expect(roles.filter(canAnswerOnline)).toEqual(["waiter", "cashier", "manager"]);
 });
 
 test("a manager can open everything", () => {

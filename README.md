@@ -48,7 +48,7 @@ A new restaurant starts with 30 dishes and 12 tables, so you can take an order s
 
 ## Take online orders
 
-Under **Setup**, then **Restaurant**, choose **Start taking orders** and share the link. New orders wait on the Orders and Takeaway screens until someone answers them.
+Under **Setup**, then **Restaurant**, choose **Start taking orders** and share the link. New orders wait on the Orders and Takeaway screens until someone answers them. Every manager, cashier and waiter device rings until then. Turn the sound off for one device by tapping your name at the top.
 
 ## Try this
 
@@ -96,7 +96,7 @@ Everything works from the keyboard, and each drag has a button that does the sam
 - Payments are recorded only. No money moves, and there are no refunds.
 - Takeaway and online orders are for pickup only. There is no delivery, and customers pay when they collect.
 - Customers are not asked to prove their phone number. To limit pranks, one number can have 3 orders waiting for an answer, and a restaurant 20.
-- New online orders make no sound. Someone has to be looking at a screen.
+- The bell for online orders needs the page open, and one tap after each refresh, because browsers keep new pages silent. A locked phone does not ring.
 - Customers get no text or email. They follow their order on its page.
 - Customer names and phone numbers stay in the database with their orders. Nothing deletes them automatically.
 
