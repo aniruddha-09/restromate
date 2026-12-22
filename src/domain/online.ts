@@ -12,47 +12,12 @@ function pendingOrder(db: Database, orderId: Id): OnlineOrder {
   return order;
 }
 
+/* New online orders are written by the database: see place_order in supabase/migrations. */
+
 const replace = (db: Database, order: Order): Database => ({
   ...db,
   orders: db.orders.map((o) => (o.id === order.id ? order : o)),
 });
-
-/** Its items stay unsent, so the kitchen sees nothing until someone accepts. */
-export function receiveOnlineOrder(
-  db: Database,
-  input: {
-    customer: string;
-    fulfilment: "pickup" | "delivery";
-    items: { menuItemId: Id; quantity: number; note?: string }[];
-  },
-  ctx: Context,
-): Database {
-  if (input.items.length === 0) throw new RuleError("An online order needs at least one dish.");
-  const order: Order = {
-    id: ctx.newId(),
-    number: db.nextOrderNumber,
-    type: "online",
-    customer: input.customer,
-    fulfilment: input.fulfilment,
-    acceptance: { state: "pending" },
-    items: input.items.map(({ menuItemId, quantity, note = "" }) => {
-      const dish = db.menu.find((m) => m.id === menuItemId);
-      if (!dish) throw new RuleError("This dish is not on the menu.");
-      return {
-        id: ctx.newId(), menuItemId, name: dish.name, unitPrice: dish.price, quantity, note,
-        status: "draft", roundId: null,
-      };
-    }),
-    rounds: [],
-    discount: null,
-    tip: 0,
-    payments: [],
-    createdAt: ctx.now,
-    billRequestedAt: null,
-    closed: null,
-  };
-  return { ...db, nextOrderNumber: db.nextOrderNumber + 1, orders: [...db.orders, order] };
-}
 
 /** Dishes that sold out, or left the menu, after the customer ordered. */
 export function unavailableItems(db: Database, order: Order): string[] {

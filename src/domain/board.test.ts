@@ -3,7 +3,7 @@ import { createSample } from "@/data/sample";
 import * as act from "./actions";
 import { advanceOrder, columnOf, isPending, matchesSearch, nextStep, orderTotal, promisedAt, type Column } from "./board";
 import { kitchenTickets } from "./kitchen";
-import { acceptOnlineOrder, receiveOnlineOrder, rejectOnlineOrder } from "./online";
+import { acceptOnlineOrder, rejectOnlineOrder } from "./online";
 import type { Database } from "./types";
 import { applyUndo, createUndo } from "./undo";
 
@@ -76,11 +76,6 @@ describe("online orders", () => {
     const { id: orderId } = get(db, 48);
     const d = acceptOnlineOrder(db, orderId, 20, ctx);
     expect(() => rejectOnlineOrder(d, orderId, "Too busy", ctx)).toThrow("already been answered");
-  });
-  it("arrive with the next order number", () => {
-    const d = receiveOnlineOrder(db, { customer: "Zoya", fulfilment: "pickup", items: [{ menuItemId: "masala-dosa", quantity: 2 }] }, ctx);
-    expect(get(d, 49)).toMatchObject({ customer: "Zoya", acceptance: { state: "pending" } });
-    expect(d.nextOrderNumber).toBe(50);
   });
 });
 

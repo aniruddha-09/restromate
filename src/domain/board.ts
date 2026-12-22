@@ -86,7 +86,7 @@ export function promisedAt(order: Order): Time | null {
 }
 
 /** Without its spaces, so typing the number either way finds it. */
-const phoneOf = (order: Order) => (order.type === "takeaway" ? order.phone.replace(/\D/g, "") : "");
+const phoneOf = (order: Order) => (order.type !== "dine-in" ? order.phone.replace(/\D/g, "") : "");
 
 /**
  * Every word must match something: number, table, customer, dish or note.

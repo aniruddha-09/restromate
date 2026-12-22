@@ -70,7 +70,7 @@ interface OrderBase {
 type Order = OrderBase & (
   | { type: "dine-in"; tableIds: Id[]; guests: number }
   | { type: "takeaway"; customer: string; phone: string; pickupAt: Time | null }
-  | { type: "online"; customer: string; fulfilment: "pickup" | "delivery"; acceptance: Acceptance }
+  | { type: "online"; customer: string; phone: string; fulfilment: "pickup" | "delivery"; acceptance: Acceptance }
 );
 
 type Acceptance =
@@ -139,15 +139,19 @@ Undo restores the previous saved state; it is not a backward status change. An o
 - It can be paid at any time after it is sent. It closes once it is both paid and picked up, so an unpaid pickup stays on the list.
 - It is handed over whole, once every dish is ready.
 - It can be cancelled at any stage until money is taken, for a customer who never comes.
-- The database lets a cashier change food on takeaway orders only.
+- The database lets a cashier change food on takeaway and online orders only.
 
 ## Online orders
 
-Nothing creates these yet. They are ready for a customer ordering page.
-
-- A new online order waits above the board. Its items stay unsent, so the kitchen sees nothing until it is accepted.
+- Each restaurant has a public link, separate from its staff code. A manager turns ordering on and off.
+- Customers need no account. They choose dishes, leave a name and phone number, and pay at pickup.
+- The database writes the order from the menu. It refuses it if a dish sold out or a price changed since the customer looked.
+- The order's id is made on the customer's device. Sending it again orders nothing twice, and only someone who holds it can follow the order.
+- One phone number can have 3 orders waiting for an answer, and a restaurant 20.
+- A new online order waits above the board and the takeaway list. Its items stay unsent, so the kitchen sees nothing until it is accepted.
 - Accepting sets a prep time and starts the kitchen timer. An order with a sold-out dish cannot be accepted.
-- Rejecting needs a reason. Both can be undone.
+- Rejecting needs a reason, which the customer sees. Both can be undone.
+- Once accepted, it is handled on the takeaway screen like any other pickup.
 
 ## Setup
 
@@ -181,6 +185,8 @@ Nothing creates these yet. They are ready for a customer ordering page.
 ```
 src/
   app/
+    (staff)/                   groups every page below that needs a login
+    menu/[code]/               the customer menu, and [order]/page.tsx to follow an order
     orders/page.tsx            manager board and online orders
     tables/page.tsx            waiter floor plan
     tables/[id]/order/page.tsx take an order
@@ -189,15 +195,16 @@ src/
     takeaway/page.tsx          the list, and [id]/page.tsx for one order
     setup/                     menu, tables and restaurant name
   features/                    screen-specific components
-    orders/  tables/  kitchen/  billing/  account/  setup/  takeaway/
+    orders/  tables/  kitchen/  billing/  account/  setup/  takeaway/  online/
     ordering/                  the menu and order ticket, shared by tables and takeaway
   components/                  shared: Ticket, Button, StatusLabel, Dialog
   domain/                      plain TypeScript with unit tests, no React
-    types.ts  actions.ts  status.ts  billing.ts  kitchen.ts  board.ts  setup.ts  takeaway.ts  undo.ts
+    types.ts  actions.ts  status.ts  billing.ts  kitchen.ts  board.ts  setup.ts  takeaway.ts  cart.ts  undo.ts
   data/
     repository.ts              the interface the store depends on
     shared-repository.ts       Supabase, with live updates
     accounts.ts                sign-in, roles and staff
+    ordering.ts                what customers can do without signing in
     starter.ts                 the first menu and tables
   store/                       Zustand store and undo history
   config.ts                    late times and tax rates

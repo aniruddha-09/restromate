@@ -23,7 +23,7 @@ export function discountAmount(subtotal: Paise, discount: Discount | null): Pais
 }
 
 /** Unsent and cancelled items are never billed. */
-export function calculateBill(order: Order): Bill {
+export function calculateBill(order: Pick<Order, "items" | "discount" | "tip" | "payments">): Bill {
   const items = order.items.filter((i) => i.status !== "draft" && i.status !== "cancelled");
   const subtotal = items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
   const discount = discountAmount(subtotal, order.discount);

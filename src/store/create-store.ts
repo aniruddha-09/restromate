@@ -4,6 +4,7 @@ import { RuleError, type Context } from "@/domain/actions";
 import { checkTables } from "@/domain/setup";
 import type { Database } from "@/domain/types";
 import { applyUndo, createUndo, type UndoEntry } from "@/domain/undo";
+import { newId } from "./new-id";
 import { accepted, catchUp, changesTo, emptyCopy, type SharedCopy } from "./shared-copy";
 
 export interface Notice {
@@ -52,15 +53,6 @@ interface Job {
 }
 
 const UNDO_LIMIT = 20;
-
-// crypto.randomUUID is missing on plain http, such as a phone opening the laptop's address.
-function newId(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
-  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
-}
 
 function createJob(label: string, action: Action): Job {
   const now = Date.now();

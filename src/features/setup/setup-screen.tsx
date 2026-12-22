@@ -7,6 +7,7 @@ import { Screen } from "@/components/screen";
 import { accounts } from "@/data/accounts";
 import { useAccount, useMember } from "@/features/account/account-provider";
 import { MenuEditor } from "./menu-editor";
+import { OnlineOrdering } from "./online-ordering";
 import { TableEditor } from "./table-editor";
 
 const sections = [
@@ -37,7 +38,12 @@ export function SetupScreen({ section: slug }: { section: Section }) {
           </nav>
           {slug === "menu" && <MenuEditor menu={db.menu} />}
           {slug === "tables" && <TableEditor db={db} />}
-          {slug === "restaurant" && <RestaurantName />}
+          {slug === "restaurant" && (
+            <div className="grid items-start gap-6 md:grid-cols-2">
+              <RestaurantName />
+              <OnlineOrdering />
+            </div>
+          )}
         </div>
       )}
     </Screen>
@@ -49,7 +55,7 @@ function RestaurantName() {
   const { refresh } = useAccount();
   const [saved, setSaved] = useState(false);
   return (
-    <section className="max-w-md bg-paper p-5 shadow-ticket">
+    <section className="bg-paper p-5 shadow-ticket">
       <h2 className="mb-4 text-3xl font-bold">Restaurant name</h2>
       <Form
         submit="Save name"

@@ -1,9 +1,14 @@
 import { closeOrder, editableOrder, openOrder, replaceOrder, RuleError, type Context } from "./actions";
 import { calculateBill } from "./billing";
+import { isPending, promisedAt } from "./board";
 import { orderStatus } from "./status";
 import type { Database, Id, Order, OrderBase, Time } from "./types";
 
 export type TakeawayOrder = OrderBase & Extract<Order, { type: "takeaway" }>;
+/** Anything a customer collects: takeaway orders, and online orders that were accepted. */
+export type PickupOrder = OrderBase & Extract<Order, { type: "takeaway" | "online" }>;
+
+export const isPickup = (order: Order): order is PickupOrder => order.type !== "dine-in" && !isPending(order);
 
 export interface TakeawayDetails {
   customer: string;
@@ -50,7 +55,7 @@ export function changeTakeaway(db: Database, orderId: Id, details: TakeawayDetai
 /** Allowed even once the food is made, for a customer who never comes. */
 export function cancelTakeaway(db: Database, orderId: Id, ctx: Context): Database {
   const order = editableOrder(db, orderId);
-  if (order.type !== "takeaway") throw new RuleError("This is not a takeaway order.");
+  if (!isPickup(order)) throw new RuleError("Only takeaway orders can be cancelled here.");
   return closeOrder(db, order, ctx.now, "cancelled");
 }
 
@@ -60,10 +65,11 @@ export function canBePickedUp(order: Order): boolean {
 }
 
 /** Open orders: food waiting on the counter first, then whoever is due soonest. */
-export function openTakeaways(db: Database): TakeawayOrder[] {
-  const due = (o: TakeawayOrder) => o.pickupAt ?? o.createdAt;
+export function openTakeaways(db: Database): PickupOrder[] {
+  const due = (o: PickupOrder) => promisedAt(o) ?? o.createdAt;
   return db.orders
-    .filter((o): o is TakeawayOrder => o.type === "takeaway" && !o.closed)
+    .filter(isPickup)
+    .filter((o) => !o.closed)
     .sort((a, b) => Number(canBePickedUp(b)) - Number(canBePickedUp(a)) || due(a) - due(b) || a.number - b.number);
 }
 

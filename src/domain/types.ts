@@ -79,6 +79,7 @@ export type OrderSource =
   | {
       type: "online";
       customer: string;
+      phone: string;
       fulfilment: "pickup" | "delivery";
       acceptance: Acceptance;
     };

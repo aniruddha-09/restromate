@@ -53,6 +53,7 @@ export function OnlineTray({ db, orders }: { db: Database; orders: Order[] }) {
                       <p className="mt-1">
                         {order.fulfilment === "pickup" ? "Pickup" : "Delivery"}, order {order.number},{" "}
                         {formatMoney(orderTotal(order))}
+                        {order.phone && `, ${order.phone}`}
                       </p>
                     </div>
                     <ul className="border-t border-dashed border-perforation pt-2 text-[1.375rem] leading-snug font-semibold lg:flex lg:flex-wrap lg:gap-x-6 lg:border-0 lg:pt-0">
@@ -131,7 +132,7 @@ function AcceptDialog({ id, customer, onClose }: { id: Id; customer: string; onC
   );
 }
 
-const reasons = ["Too busy", "Dish sold out", "Closing soon", "Too far to deliver"];
+const reasons = ["Too busy", "Dish sold out", "Closing soon", "Kitchen closed"];
 
 function RejectDialog({ id, customer, onClose }: { id: Id; customer: string; onClose: () => void }) {
   const run = useApp((s) => s.run);

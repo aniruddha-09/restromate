@@ -79,7 +79,7 @@ export function createSample(now: Time): Database {
       ["Veg Pulao", 1, "ready"], ["Fresh Lime Soda", 2, "ready"],
     ]),
     order(43, 13, {
-      type: "online", customer: "Meera", fulfilment: "delivery",
+      type: "online", customer: "Meera", phone: "", fulfilment: "delivery",
       acceptance: { state: "accepted", prepMinutes: 25 },
     }, [["Chicken Biryani", 1, "cooking"], ["Boondi Raita", 1, "cooking"]]),
     order(44, 8, at(2, 2), [
@@ -89,7 +89,7 @@ export function createSample(now: Time): Database {
     order(46, 0, { type: "takeaway", customer: "Arjun", phone: "", pickupAt: null }, [["Masala Dosa", 3, "new"]]),
     order(47, 1, at(3, 2), [["Samosa Chaat", 1, "draft"], ["Masala Chai", 2, "draft"]]),
     order(48, 2, {
-      type: "online", customer: "Nisha", fulfilment: "pickup", acceptance: { state: "pending" },
+      type: "online", customer: "Nisha", phone: "98200 12345", fulfilment: "pickup", acceptance: { state: "pending" },
     }, [["Chole Bhature", 2, "draft"], ["Sweet Lassi", 1, "draft", "Less sugar"]]),
   ];
 

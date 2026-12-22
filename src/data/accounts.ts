@@ -9,6 +9,9 @@ export interface Membership {
   restaurantName: string;
   /** Managers only. */
   joinCode: string | null;
+  /** Managers only: the address of the customer page, and whether it takes orders. */
+  orderCode?: string | null;
+  orderingOpen?: boolean | null;
 }
 
 export interface StaffMember {
@@ -36,7 +39,8 @@ const signInProblems: Record<string, string> = {
   signup_disabled: "New accounts are turned off.",
 };
 
-async function call<T>(name: string, values?: Record<string, unknown>): Promise<T> {
+/** Calls a database function whose messages are written for people to read. */
+export async function call<T>(name: string, values?: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase().rpc(name, values);
   // P0001 marks the messages our own database rules write for people.
   if (error) throw new AccountError(error.code === "P0001" ? error.message : OFFLINE);
@@ -68,6 +72,7 @@ export const accounts = {
   createRestaurant: (restaurant: string, person: string) =>
     call<void>("create_restaurant", { restaurant_name: restaurant, person_name: person }),
   renameRestaurant: (name: string) => call<void>("rename_restaurant", { new_name: name }),
+  setOnlineOrdering: (open: boolean) => call<void>("set_online_ordering", { is_open: open }),
   joinRestaurant: (code: string, person: string) => call<void>("join_restaurant", { code, person_name: person }),
   cancelRequest: () => call<void>("cancel_request"),
   staff: () => call<StaffMember[]>("list_staff"),

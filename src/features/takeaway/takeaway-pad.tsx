@@ -10,10 +10,11 @@ import { Screen } from "@/components/screen";
 import { ScreenState } from "@/components/screen-state";
 import { redirectFor } from "@/domain/access";
 import { setItemStatus } from "@/domain/actions";
+import { promisedAt } from "@/domain/board";
 import { formatTime } from "@/domain/describe";
 import { formatMoney } from "@/domain/money";
 import { orderStatus } from "@/domain/status";
-import { amountToPay, canBePickedUp, cancelTakeaway, type TakeawayOrder } from "@/domain/takeaway";
+import { amountToPay, canBePickedUp, cancelTakeaway, isPickup, type PickupOrder } from "@/domain/takeaway";
 import { useMember } from "@/features/account/account-provider";
 import { OrderPad } from "@/features/ordering/order-pad";
 import { useApp } from "@/store/provider";
@@ -22,11 +23,12 @@ import { DetailsDialog } from "./details-dialog";
 export function TakeawayPad() {
   const { id } = useParams<{ id: string }>();
   const order = useApp((s) => s.db?.orders.find((o) => o.id === id));
-  const open = order?.type === "takeaway" && !order.closed ? order : null;
+  const open = order && isPickup(order) && !order.closed ? order : null;
+  const promised = open && promisedAt(open);
   return (
     <Screen
       title={open?.customer ?? "Takeaway"}
-      subtitle={open && `Order ${open.number}${open.pickupAt ? `, due ${formatTime(open.pickupAt)}` : ""}${open.phone ? `, ${open.phone}` : ""}`}
+      subtitle={open && `Order ${open.number}${promised ? `, due ${formatTime(promised)}` : ""}${open.phone ? `, ${open.phone}` : ""}`}
       back={{ href: "/takeaway", label: "Back to takeaway" }}
     >
       {(db) =>
@@ -51,7 +53,7 @@ export function TakeawayPad() {
   );
 }
 
-function TakeawayActions({ order }: { order: TakeawayOrder }) {
+function TakeawayActions({ order }: { order: PickupOrder }) {
   const router = useRouter();
   const run = useApp((s) => s.run);
   const canTakePayment = redirectFor(useMember().role, "/billing") === null;
@@ -95,12 +97,12 @@ function TakeawayActions({ order }: { order: TakeawayOrder }) {
           {canBePickedUp(order) ? "Picked up" : "Pickup, once all is ready"}
         </Button>
       )}
-      <Button onClick={() => setOpen("details")}><Icon name="pencil" />Details</Button>
-      <Button disabled={order.payments.length > 0} onClick={() => (sent ? setOpen("cancel") : cancel())}>Cancel order</Button>
-      {open === "details" && <DetailsDialog order={order} onClose={() => setOpen(null)} />}
+      {order.type === "takeaway" && <Button onClick={() => setOpen("details")}><Icon name="pencil" />Details</Button>}
+      <Button className={order.type === "takeaway" ? "" : "col-span-2"} disabled={order.payments.length > 0} onClick={() => (sent ? setOpen("cancel") : cancel())}>Cancel order</Button>
+      {open === "details" && order.type === "takeaway" && <DetailsDialog order={order} onClose={() => setOpen(null)} />}
       {open === "cancel" && (
         <Dialog title={`Cancel ${order.customer}'s order?`} onClose={() => setOpen(null)}>
-          <p className="mb-5">The kitchen stops seeing it, and nothing is charged. Tell the kitchen if food is already being made.</p>
+          <p className="mb-5">The kitchen stops seeing it, and nothing is charged. Tell the kitchen if food is already being made.{order.type === "online" && " The customer sees that it was cancelled."}</p>
           <div className="grid grid-cols-2 gap-3">
             <Button size="large" onClick={() => setOpen(null)}>Keep order</Button>
             <Button look="danger" size="large" onClick={cancel}>Cancel order</Button>

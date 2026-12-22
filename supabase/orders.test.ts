@@ -4,6 +4,9 @@ import { createStarter } from "@/data/starter";
 import {
   adjustBill, addItem, freeTable, joinTables, openTable, recordPayment, requestBill, sendToKitchen, setItemStatus, setSoldOut,
 } from "@/domain/actions";
+import { calculateBill } from "@/domain/billing";
+import { progressOf } from "@/domain/cart";
+import { acceptOnlineOrder } from "@/domain/online";
 import { placeTable, removeTable, saveDish, saveTable } from "@/domain/setup";
 import { cancelTakeaway, startTakeaway } from "@/domain/takeaway";
 import type { Database, Order } from "@/domain/types";
@@ -405,5 +408,128 @@ describe("who may change what", () => {
     cashier.do("Cancel", (d, c) => cancelTakeaway(d, d.orders[d.orders.length - 1].id, c));
     await cashier.settled();
     expect(cashier.notice()).toBe("Cancel");
+  });
+});
+
+describe("online ordering", () => {
+  const phone = "98765 43210";
+  const chai = (quantity = 2, note = "") => [{ menuItemId: "masala-chai", quantity, note }];
+  const orderId = () => crypto.randomUUID();
+  let code: string;
+  let price: number;
+  /** As a stranger who never signed in. */
+  const place = (change: Partial<{ code: string; id: string; name: string; phone: string; items: unknown; total: number }> = {}) =>
+    db.as(null, "select place_order($1, $2, $3, $4, $5::jsonb, $6)", [
+      change.code ?? code, change.id ?? orderId(), change.name ?? " Zoya  K ", change.phone ?? phone,
+      JSON.stringify(change.items ?? chai()), change.total ?? price * 2,
+    ]);
+  const track = async (id: string, at = code) =>
+    (await db.as<{ t: { name: string; order: Order } | null }>(null, "select track_order($1, $2) as t", [at, id]))[0].t;
+
+  beforeEach(async () => {
+    const manager = await device("manager");
+    price = manager.db().menu.find((m) => m.id === "masala-chai")!.price;
+    await db.as(ids.manager, "select set_online_ordering(true)");
+    code = (await db.as<{ m: { orderCode: string } }>(ids.manager, "select my_membership() as m"))[0].m.orderCode;
+  });
+
+  test("a customer's order reaches staff, is accepted, paid and picked up, and they can follow it", async () => {
+    const manager = await device("manager");
+    const id = orderId();
+    await place({ id });
+    expect(progressOf((await track(id))!.order)).toEqual({ state: "waiting" });
+    await manager.hear((d) => d.orders.length === 1);
+    expect(manager.db().orders[0]).toMatchObject({
+      id, number: 1, type: "online", customer: "Zoya K", phone, fulfilment: "pickup",
+      items: [{ name: "Masala Chai", unitPrice: price, quantity: 2, status: "draft" }],
+    });
+    // The till can answer it, and see it through.
+    const cashier = await device("cashier");
+    cashier.do("Accept", (d, c) => acceptOnlineOrder(d, id, 20, c));
+    await cashier.settled();
+    expect(progressOf((await track(id))!.order)).toMatchObject({ state: "accepted" });
+    const itemIds = cashier.db().orders[0].items.map((i) => i.id);
+    for (const status of ["cooking", "ready"] as const) cashier.do(status, (d, c) => setItemStatus(d, { orderId: id, itemIds, status }, c));
+    await cashier.settled();
+    expect(progressOf((await track(id))!.order)).toEqual({ state: "ready" });
+    cashier.do("Pay", (d, c) => recordPayment(d, { orderId: id, method: "upi", amount: calculateBill(d.orders[0]).due }, c));
+    cashier.do("Give", (d, c) => setItemStatus(d, { orderId: id, itemIds, status: "served" }, c));
+    await cashier.settled();
+    expect(progressOf((await track(id))!.order)).toEqual({ state: "done" });
+  });
+
+  test("a waiter can answer an order too, and the kitchen cannot", async () => {
+    const id = orderId();
+    await place({ id });
+    const kitchen = await device("kitchen");
+    kitchen.do("Accept", (d, c) => acceptOnlineOrder(d, id, 20, c));
+    await kitchen.settled();
+    expect(progressOf((await track(id))!.order)).toEqual({ state: "waiting" });
+    const waiter = await device("waiter");
+    waiter.do("Accept", (d, c) => acceptOnlineOrder(d, id, 20, c));
+    await waiter.settled();
+    expect(progressOf((await track(id))!.order)).toMatchObject({ state: "accepted" });
+  });
+
+  test("sending the same order again changes nothing", async () => {
+    const id = orderId();
+    await place({ id });
+    await place({ id });
+    expect((await device("manager")).db().orders).toHaveLength(1);
+  });
+
+  test("a waiter saving at the same time keeps both orders and both numbers", async () => {
+    const waiter = await device("waiter");
+    await place();
+    waiter.do("Seat", (d, c) => openTable(d, "table-1", 2, c));
+    await waiter.settled();
+    await waiter.hear((d) => d.orders.length === 2);
+    expect(waiter.db().orders.map((o) => o.number).sort()).toEqual([1, 2]);
+  });
+
+  test("the database decides prices, and refuses anything unfair or impossible", async () => {
+    await expect(place({ total: 1 })).rejects.toThrow("price has just changed");
+    await expect(place({ items: [{ menuItemId: "nope", quantity: 1 }] })).rejects.toThrow("left the menu");
+    for (const quantity of [0, 21, -1, 1.5]) await expect(place({ items: chai(quantity) })).rejects.toThrow("between 1 and 20");
+    for (const items of [[], {}, Array(31).fill(chai()[0])]) await expect(place({ items })).rejects.toThrow("between 1 and 30");
+    await expect(place({ name: " " })).rejects.toThrow("your name");
+    for (const bad of ["", "123", "call me now"]) await expect(place({ phone: bad })).rejects.toThrow("phone number");
+    await expect(place({ code: "wrong" })).rejects.toThrow("no longer exists");
+    const kitchen = await device("kitchen");
+    kitchen.do("Out", (d) => setSoldOut(d, "masala-chai", true));
+    await kitchen.settled();
+    await expect(place()).rejects.toThrow("Masala Chai has just sold out");
+    expect((await device("manager")).db().orders).toHaveLength(0);
+  });
+
+  test("ordering can be turned off, by a manager only", async () => {
+    await expect(db.as(ids.waiter, "select set_online_ordering(false)")).rejects.toThrow("Only a manager");
+    await db.as(ids.manager, "select set_online_ordering(false)");
+    await expect(place()).rejects.toThrow("not taking online orders");
+  });
+
+  test("nobody can bury the restaurant in orders", async () => {
+    for (let i = 0; i < 3; i++) await place();
+    await expect(place({ phone: "+98765-43210" })).rejects.toThrow("3 orders waiting");
+    for (let i = 0; i < 17; i++) await place({ phone: `90000000${10 + i}` });
+    await expect(place({ phone: "9111111111" })).rejects.toThrow("many orders to answer");
+  });
+
+  test("strangers see the menu and their own order, and nothing else", async () => {
+    const [{ m }] = await db.as<{ m: Record<string, unknown> }>(null, "select public_menu($1) as m", [code]);
+    expect(Object.keys(m).sort()).toEqual(["menu", "name", "open"]);
+    expect((await db.as<{ m: unknown }>(null, "select public_menu('wrong') as m"))[0].m).toBeNull();
+    const waiter = await device("waiter");
+    await sendOne(waiter);
+    expect(await track(waiter.db().orders[0].id)).toBeNull();
+    expect(await track(orderId())).toBeNull();
+    const id = orderId();
+    await place({ id });
+    await db.as(ids.rival, "select set_online_ordering(true)");
+    const [{ r }] = await db.as<{ r: { orderCode: string } }>(ids.rival, "select my_membership() as r");
+    expect(await track(id, r.orderCode)).toBeNull();
+    const [{ w }] = await db.as<{ w: { orderCode: null } }>(ids.waiter, "select my_membership() as w");
+    expect(w.orderCode).toBeNull();
+    await expect(db.as(null, "select set_online_ordering(true)")).rejects.toThrow("permission denied");
   });
 });

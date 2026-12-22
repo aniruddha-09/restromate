@@ -9,8 +9,8 @@ export default function NotFound() {
     <main>
       <div className="rail h-6" />
       <ScreenState heading="h1" title="No such page" text="The address may be mistyped, or the page has moved.">
-        <Link href="/tables" className="flex min-h-14 items-center justify-center rounded-control bg-ink text-2xl font-bold text-paper hover:bg-ink-soft">
-          Go to tables
+        <Link href="/" className="flex min-h-14 items-center justify-center rounded-control bg-ink text-2xl font-bold text-paper hover:bg-ink-soft">
+          Go to the start
         </Link>
       </ScreenState>
     </main>

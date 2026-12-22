@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useId, useRef } from "react";
 import { screensFor } from "@/domain/access";
+import { isPending } from "@/domain/board";
 import type { Database } from "@/domain/types";
 import { useMember } from "@/features/account/account-provider";
 import { AccountMenu } from "@/features/account/account-menu";
@@ -11,6 +12,9 @@ import { useApp } from "@/store/provider";
 import { Button } from "./button";
 import { Icon } from "./icon";
 import { ScreenState, TicketSkeleton } from "./screen-state";
+
+/** Screens where a new online order can be accepted or rejected. */
+const answers = ["/orders", "/takeaway"];
 
 /** The frame around every screen: header, steel rail, and the loading and error states. */
 export function Screen({
@@ -33,6 +37,7 @@ export function Screen({
   const offline = useApp((s) => s.offline);
   const pathname = usePathname();
   const links = screensFor(useMember().role);
+  const pending = db?.orders.filter(isPending).length ?? 0;
   const main = useRef<HTMLElement>(null);
   const mainId = useId();
 
@@ -72,7 +77,15 @@ export function Screen({
                     aria-current={pathname.startsWith(screen.href) ? "page" : undefined}
                     className="flex min-h-11 items-center px-2 font-semibold sm:px-3 underline-offset-8 aria-[current=page]:underline aria-[current=page]:decoration-3"
                   >
-                    {screen.name}
+                    <span>
+                      {screen.name}
+                      {pending > 0 && answers.includes(screen.href) && (
+                        <span className="ml-1.5 inline-grid h-6 min-w-6 place-items-center rounded-full bg-turmeric px-1.5 text-lg leading-none font-bold text-ink">
+                          {pending}
+                          <span className="sr-only"> to answer</span>
+                        </span>
+                      )}
+                    </span>
                   </Link>
                 ))}
               </nav>
