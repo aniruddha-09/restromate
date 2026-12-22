@@ -70,6 +70,7 @@ export function openTable(db: Database, tableId: Id, guests: number, ctx: Contex
     rounds: [],
     discount: null,
     tip: 0,
+    gst: db.settings.gst,
     payments: [],
     createdAt: ctx.now,
     billRequestedAt: null,

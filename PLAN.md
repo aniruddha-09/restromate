@@ -60,6 +60,7 @@ interface OrderBase {
   rounds: Round[];
   discount: Discount | null;
   tip: Paise;
+  gst?: number;               // hundredths of a percent, missing on orders from before settings
   payments: Payment[];
   createdAt: Time;
   billRequestedAt: Time | null;
@@ -162,6 +163,7 @@ Undo restores the previous saved state; it is not a backward status change. An o
 - A table in use cannot be removed or renumbered. Closed orders remember their table numbers.
 - The floor is three places wide, and a long table takes two. A table moved onto another swaps with it. The database refuses two tables with the same number or place.
 - Dragging is a shortcut. Every table also has a Move button.
+- The GST rate can be 0% to 40%, in steps of 0.5%. The late time must be longer than the warning time.
 
 ## Live sync
 
@@ -178,6 +180,7 @@ Undo restores the previous saved state; it is not a backward status change. An o
 - A split is saved with the order, so a part-paid table survives a refresh. Changing the food clears it.
 - A tip is never taxed. A discount cannot be more than the food.
 - Each tax is rounded once per bill to the nearest paisa.
+- An order keeps the GST rate it was started with. A new rate applies to orders started after it, so open bills and old receipts never change. The database refuses any other rate.
 - Equal split: leftover paise go one each to the first payers. ₹100 split three ways is ₹33.34, ₹33.33, ₹33.33.
 - Split by item: discount and tax are shared in proportion, with leftover paise given to the largest remainders, so the parts always equal the total.
 
@@ -200,7 +203,7 @@ src/
     ordering/                  the menu and order ticket, shared by tables and takeaway
   components/                  shared: Ticket, Button, StatusLabel, Dialog
   domain/                      plain TypeScript with unit tests, no React
-    types.ts  actions.ts  status.ts  billing.ts  kitchen.ts  board.ts  setup.ts  takeaway.ts  cart.ts  undo.ts
+    types.ts  actions.ts  status.ts  billing.ts  kitchen.ts  board.ts  setup.ts  settings.ts  takeaway.ts  cart.ts  undo.ts
   data/
     repository.ts              the interface the store depends on
     shared-repository.ts       Supabase, with live updates
@@ -208,7 +211,6 @@ src/
     ordering.ts                what customers can do without signing in
     starter.ts                 the first menu and tables
   store/                       Zustand store and undo history
-  config.ts                    late times and tax rates
 supabase/
   migrations/                  the database, applied in order
 ```

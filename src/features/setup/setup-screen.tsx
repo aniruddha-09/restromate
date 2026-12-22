@@ -8,6 +8,7 @@ import { accounts } from "@/data/accounts";
 import { useAccount, useMember } from "@/features/account/account-provider";
 import { MenuEditor } from "./menu-editor";
 import { OnlineOrdering } from "./online-ordering";
+import { SettingsForm } from "./settings-form";
 import { TableEditor } from "./table-editor";
 
 const sections = [
@@ -40,7 +41,10 @@ export function SetupScreen({ section: slug }: { section: Section }) {
           {slug === "tables" && <TableEditor db={db} />}
           {slug === "restaurant" && (
             <div className="grid items-start gap-6 md:grid-cols-2">
-              <RestaurantName />
+              <div className="grid gap-6">
+                <RestaurantName />
+                <SettingsForm settings={db.settings} />
+              </div>
               <OnlineOrdering />
             </div>
           )}

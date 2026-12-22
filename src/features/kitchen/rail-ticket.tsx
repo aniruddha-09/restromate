@@ -7,12 +7,14 @@ import { setItemStatus } from "@/domain/actions";
 import { promisedAt } from "@/domain/board";
 import { formatTime, typeNames } from "@/domain/describe";
 import type { KitchenTicket } from "@/domain/kitchen";
+import { defaultSettings } from "@/domain/settings";
 import { minutesBetween, urgency } from "@/domain/timing";
 import type { OrderItem } from "@/domain/types";
 import { useApp } from "@/store/provider";
 
 export function RailTicket({ ticket, now }: { ticket: KitchenTicket; now: number }) {
   const run = useApp((s) => s.run);
+  const settings = useApp((s) => s.db?.settings) ?? defaultSettings;
   const { title, order, round, items, status } = ticket;
   const minutes = minutesBetween(round.sentAt, now);
   const starting = status === "new";
@@ -32,7 +34,7 @@ export function RailTicket({ ticket, now }: { ticket: KitchenTicket; now: number
       detail={`${typeNames[order.type]}, order ${order.number}${round.number > 1 ? `, round ${round.number}` : ""}${promised ? `, due ${formatTime(promised)}` : ""}`}
       status={status}
       minutes={minutes}
-      urgency={urgency(minutes)}
+      urgency={urgency(minutes, settings)}
     >
       <ul className="px-2 pt-1">
         {items.map((item) => (

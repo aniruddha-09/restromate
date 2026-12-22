@@ -1,4 +1,5 @@
 import type { Role } from "@/domain/access";
+import type { Settings } from "@/domain/settings";
 import { readResetLink, type ResetLink } from "./reset-link";
 import { supabase } from "./supabase";
 
@@ -66,6 +67,7 @@ function openLink(): ResetLink {
 /** Calls a database function whose messages are written for people to read. */
 export async function call<T>(name: string, values?: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase().rpc(name, values);
+  if (error?.code === "PGRST202") throw new AccountError("The database needs an update first. Run the newest file from supabase/migrations.");
   // P0001 marks the messages our own database rules write for people.
   if (error) throw new AccountError(error.code === "P0001" ? error.message : OFFLINE);
   return data as T;
@@ -120,6 +122,8 @@ export const accounts = {
   createRestaurant: (restaurant: string, person: string) =>
     call<void>("create_restaurant", { restaurant_name: restaurant, person_name: person }),
   renameRestaurant: (name: string) => call<void>("rename_restaurant", { new_name: name }),
+  saveSettings: ({ gst, warningMinutes, lateMinutes }: Settings) =>
+    call<void>("save_settings", { new_gst: gst, new_warning: warningMinutes, new_late: lateMinutes }),
   setOnlineOrdering: (open: boolean) => call<void>("set_online_ordering", { is_open: open }),
   joinRestaurant: (code: string, person: string) => call<void>("join_restaurant", { code, person_name: person }),
   cancelRequest: () => call<void>("cancel_request"),

@@ -59,7 +59,7 @@ export function describeTable(
     const minutes = minutesBetween(waitingSince(order) ?? now, now);
     return {
       ...base,
-      state: urgency(minutes) === "late" ? "late" : "waiting",
+      state: urgency(minutes, db.settings) === "late" ? "late" : "waiting",
       detail: minutes === 0 ? "Just now" : `${minutes} min`,
     };
   }

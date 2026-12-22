@@ -3,6 +3,7 @@ import { createSample } from "@/data/sample";
 import * as act from "./actions";
 import { calculateBill } from "./billing";
 import { canChangeStatus, orderStatus, tableState } from "./status";
+import { defaultSettings } from "./settings";
 import { minutesBetween, urgency, waitingSince } from "./timing";
 import type { Database, ItemStatus } from "./types";
 import { applyUndo, createUndo } from "./undo";
@@ -141,8 +142,11 @@ describe("payment", () => {
 });
 
 describe("timing", () => {
+  it("follows the restaurant's own late times", () => {
+    expect([4, 5, 7, 8].map((m) => urgency(m, { ...defaultSettings, warningMinutes: 5, lateMinutes: 8 }))).toEqual(["on-time", "warning", "warning", "late"]);
+  });
   it("turns to warning at 10 minutes and late at 20", () => {
-    expect([9, 10, 19, 20].map(urgency)).toEqual(["on-time", "warning", "warning", "late"]);
+    expect([9, 10, 19, 20].map((m) => urgency(m, defaultSettings))).toEqual(["on-time", "warning", "warning", "late"]);
   });
   it("counts from the oldest round with unfinished food", () => {
     expect(minutesBetween(waitingSince(get(db, 41))!, now)).toBe(22);

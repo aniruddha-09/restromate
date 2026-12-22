@@ -95,7 +95,7 @@ function Ticket({ order }: { order: Order }) {
         </ul>
         {owes && (
           <p className="flex justify-between pt-3 text-2xl font-bold">
-            <span>{order.closed || order.payments.length > 0 ? "Total, with tax" : "To pay at pickup, with tax"}</span>
+            <span>{order.closed || order.payments.length > 0 ? "Total" : "To pay at pickup"}{order.gst !== 0 && ", with tax"}</span>
             <span>{formatMoney(orderTotal(order))}</span>
           </p>
         )}

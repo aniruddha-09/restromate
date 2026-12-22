@@ -114,6 +114,7 @@ function Menu({ code, shop, onRefresh }: { code: string; shop: PublicMenu; onRef
           code={code}
           orderId={orderId}
           menu={shop.menu}
+          gst={shop.gst}
           cart={cart}
           onChange={change}
           onRefresh={onRefresh}

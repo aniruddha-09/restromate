@@ -6,12 +6,14 @@ import { Field, Form } from "@/components/form";
 import { ordering } from "@/data/ordering";
 import { checkCart, priceCart, type CartLine } from "@/domain/cart";
 import { formatMoney } from "@/domain/money";
+import { formatRate } from "@/domain/settings";
 import type { Id, MenuItem } from "@/domain/types";
 
 export function Checkout({
   code,
   orderId,
   menu,
+  gst,
   cart,
   onChange,
   onRefresh,
@@ -21,6 +23,7 @@ export function Checkout({
   code: string;
   orderId: Id;
   menu: MenuItem[];
+  gst?: number;
   cart: CartLine[];
   onChange: (cart: CartLine[]) => void;
   onRefresh: () => Promise<void>;
@@ -28,7 +31,7 @@ export function Checkout({
   onPlaced: () => void;
 }) {
   const { lines, gone } = checkCart(cart, menu);
-  const bill = priceCart(lines, menu);
+  const bill = priceCart(lines, menu, gst);
   const remove = (line: CartLine) => onChange(cart.filter((l) => l !== line));
 
   return (
@@ -65,7 +68,7 @@ export function Checkout({
         <>
           <dl className="mb-5">
             <Row label="Food" amount={bill.subtotal} />
-            <Row label="Tax" amount={bill.cgst + bill.sgst} />
+            {bill.gst > 0 && <Row label={`GST ${formatRate(bill.gst)}`} amount={bill.cgst + bill.sgst} />}
             <Row label="Total at pickup" amount={bill.total} className="mt-1 text-[1.75rem] font-bold" />
           </dl>
           <Form

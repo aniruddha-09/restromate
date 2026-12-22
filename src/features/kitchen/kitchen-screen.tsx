@@ -8,6 +8,7 @@ import { Screen } from "@/components/screen";
 import { ScreenState } from "@/components/screen-state";
 import { countOf, formatTime } from "@/domain/describe";
 import { dishTotals, kitchenTickets, listTitles, type DishTotal, type KitchenTicket } from "@/domain/kitchen";
+import type { Settings } from "@/domain/settings";
 import { minutesBetween, urgency } from "@/domain/timing";
 import type { Database } from "@/domain/types";
 import { useApp, useNow } from "@/store/provider";
@@ -23,7 +24,7 @@ export function KitchenScreen() {
   return (
     <Screen
       title="Kitchen"
-      subtitle={db ? <span aria-live="polite" className="text-2xl font-semibold">{summary(kitchenTickets(db), now)}</span> : "Loading"}
+      subtitle={db ? <span aria-live="polite" className="text-2xl font-semibold">{summary(kitchenTickets(db), now, db.settings)}</span> : "Loading"}
       actions={
         <>
           {now > 0 && <time className="mr-2 text-4xl leading-none font-bold">{formatTime(now)}</time>}
@@ -48,10 +49,10 @@ export function KitchenScreen() {
   );
 }
 
-function summary(tickets: KitchenTicket[], now: number): string {
+function summary(tickets: KitchenTicket[], now: number, settings: Settings): string {
   if (tickets.length === 0) return "Nothing to cook";
   const fresh = tickets.filter((t) => t.status === "new").length;
-  const late = tickets.filter((t) => urgency(minutesBetween(t.round.sentAt, now)) === "late").length;
+  const late = tickets.filter((t) => urgency(minutesBetween(t.round.sentAt, now), settings) === "late").length;
   return [countOf(tickets.length, "ticket"), fresh && `${fresh} new`, late && `${late} late`]
     .filter(Boolean)
     .join(", ");

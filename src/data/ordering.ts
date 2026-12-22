@@ -4,6 +4,7 @@ import { call } from "./accounts";
 export interface PublicMenu {
   name: string;
   open: boolean;
+  gst?: number;
   menu: MenuItem[];
 }
 

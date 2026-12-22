@@ -38,6 +38,7 @@ export function startTakeaway(db: Database, details: TakeawayDetails, ctx: Conte
     rounds: [],
     discount: null,
     tip: 0,
+    gst: db.settings.gst,
     payments: [],
     createdAt: ctx.now,
     billRequestedAt: null,

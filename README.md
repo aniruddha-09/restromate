@@ -64,11 +64,11 @@ Under **Setup**, then **Restaurant**, choose **Start taking orders** and share t
 ## What it does
 
 - **Waiter:** floor plan with live table states, menu search, notes, and moving or joining tables.
-- **Kitchen:** large tickets, late warnings at 10 and 20 minutes, a "Cook together" count of repeated dishes, and sold-out switches.
+- **Kitchen:** large tickets, late warnings at times you choose, a "Cook together" count of repeated dishes, and sold-out switches.
 - **Manager:** a five-column board with search and filters.
 - **Takeaway:** orders at the counter or by phone, with a pickup time, paid before or after the food is made.
 - **Online ordering:** a public menu link where customers order for pickup without an account, then watch their order until it is ready. Staff accept each one with a time, or reject it with a reason.
-- **Setup:** dishes, prices, tables, floor layout and the restaurant name. Changes reach every device, and never alter food already ordered.
+- **Setup:** dishes, prices, tables, floor layout, the GST rate, late times and the restaurant name. Changes reach every device, and never alter food already ordered.
 - **Cashier:** discount, GST, tip, equal or by-item splits, cash with change, card or UPI, and an 80 mm receipt.
 
 ## How it is built
@@ -92,7 +92,6 @@ Everything works from the keyboard, and each drag has a button that does the sam
 
 ## Limits
 
-- Tax rates and late times are set in `src/config.ts`, not in the app.
 - The late timers use each device's own clock.
 - Changes made without a connection wait in the open page, so closing it loses them.
 - Payments are recorded only. No money moves, and there are no refunds.

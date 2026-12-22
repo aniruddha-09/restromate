@@ -1,15 +1,13 @@
 import { Fragment } from "react";
-import { config } from "@/config";
 import { calculateBill } from "@/domain/billing";
 import { orderTitle, typeNames } from "@/domain/describe";
 import { formatMoney } from "@/domain/money";
+import { formatRate } from "@/domain/settings";
 import type { Database, Order } from "@/domain/types";
 import { useMember } from "@/features/account/account-provider";
 
 const stamp = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" });
 export const methodNames = { cash: "Cash", card: "Card", upi: "UPI" };
-
-const rate = (basisPoints: number) => `${basisPoints / 100}%`;
 
 /** The bill on screen and the paper receipt are the same thing, 72 mm wide in print. */
 export function Receipt({ db, order }: { db: Database; order: Order }) {
@@ -46,10 +44,14 @@ export function Receipt({ db, order }: { db: Database; order: Order }) {
       <dl className="py-3">
         <Row label="Subtotal" amount={bill.subtotal} />
         {bill.discount > 0 && (
-          <Row label={`Discount${discount?.kind === "percent" ? ` ${rate(discount.basisPoints)}` : ""}`} amount={-bill.discount} />
+          <Row label={`Discount${discount?.kind === "percent" ? ` ${formatRate(discount.basisPoints)}` : ""}`} amount={-bill.discount} />
         )}
-        <Row label={`CGST ${rate(config.tax.cgst)}`} amount={bill.cgst} />
-        <Row label={`SGST ${rate(config.tax.sgst)}`} amount={bill.sgst} />
+        {bill.gst > 0 && (
+          <>
+            <Row label={`CGST ${formatRate(bill.gst / 2)}`} amount={bill.cgst} />
+            <Row label={`SGST ${formatRate(bill.gst / 2)}`} amount={bill.sgst} />
+          </>
+        )}
         {bill.tip > 0 && <Row label="Tip" amount={bill.tip} />}
       </dl>
       <dl className="border-y-2 border-ink py-2 text-[1.75rem] font-bold print:text-[15pt]">

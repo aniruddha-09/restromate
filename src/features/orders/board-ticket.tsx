@@ -6,10 +6,12 @@ import { TicketFrame } from "@/components/ticket";
 import { awaitsPayment, nextStep, orderTotal, promisedAt } from "@/domain/board";
 import { formatTime, orderTitle, typeNames } from "@/domain/describe";
 import { formatMoney } from "@/domain/money";
+import { defaultSettings } from "@/domain/settings";
 import { orderStatus } from "@/domain/status";
 import { minutesBetween, urgency, waitingSince } from "@/domain/timing";
 import type { Database, Order } from "@/domain/types";
 import { useAdvance } from "./board";
+import { useApp } from "@/store/provider";
 
 export function BoardTicket({ db, order, now }: { db: Database; order: Order; now: number }) {
   const advance = useAdvance(db);
@@ -17,6 +19,7 @@ export function BoardTicket({ db, order, now }: { db: Database; order: Order; no
   const step = nextStep(order);
   const since = waitingSince(order);
   // While food is due, the clock follows the kitchen. After that it shows the whole visit.
+  const settings = useApp((s) => s.db?.settings) ?? defaultSettings;
   const minutes = minutesBetween(since ?? order.createdAt, order.closed?.at ?? now);
   const promised = order.closed ? null : promisedAt(order);
   const items = order.items.filter((i) => i.status !== "draft");
@@ -37,7 +40,7 @@ export function BoardTicket({ db, order, now }: { db: Database; order: Order; no
       detail={`${typeNames[order.type]}, order ${order.number}${promised ? `, due ${formatTime(promised)}` : ""}`}
       status={orderStatus(order)}
       minutes={minutes}
-      urgency={since === null ? null : urgency(minutes)}
+      urgency={since === null ? null : urgency(minutes, settings)}
     >
       <ul className="px-4 pt-2 leading-snug font-semibold">
         {items.map((item) => (

@@ -83,7 +83,7 @@ function TakeawayActions({ order }: { order: PickupOrder }) {
     <>
       {due !== null && (
         <p className="col-span-2 mb-1 flex items-center justify-between text-2xl font-bold">
-          {due === 0 ? <span className="flex items-center gap-2"><Icon name="check" />Paid</span> : <><span>To pay, with tax</span><span>{formatMoney(due)}</span></>}
+          {due === 0 ? <span className="flex items-center gap-2"><Icon name="check" />Paid</span> : <><span>To pay{order.gst !== 0 && ", with tax"}</span><span>{formatMoney(due)}</span></>}
         </p>
       )}
       {due !== null && due > 0 && canTakePayment && !unsent && (

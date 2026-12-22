@@ -1,3 +1,4 @@
+import type { Settings } from "@/domain/settings";
 import type { Id } from "@/domain/types";
 
 export type RecordKind = "menu" | "table" | "order";
@@ -13,6 +14,8 @@ export interface StoredRecord {
 export interface Catchup {
   revision: number;
   nextOrderNumber: number;
+  /** Missing until the database has them. */
+  settings?: Settings;
   records: StoredRecord[];
 }
 

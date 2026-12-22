@@ -1,4 +1,4 @@
-import { config } from "@/config";
+import type { Settings } from "./settings";
 import type { Order, Time } from "./types";
 
 export type Urgency = "on-time" | "warning" | "late";
@@ -19,8 +19,8 @@ export function minutesBetween(from: Time, to: Time): number {
   return Math.max(0, Math.floor((to - from) / 60_000));
 }
 
-export function urgency(minutes: number): Urgency {
-  if (minutes >= config.timing.lateMinutes) return "late";
-  if (minutes >= config.timing.warningMinutes) return "warning";
+export function urgency(minutes: number, { warningMinutes, lateMinutes }: Settings): Urgency {
+  if (minutes >= lateMinutes) return "late";
+  if (minutes >= warningMinutes) return "warning";
   return "on-time";
 }

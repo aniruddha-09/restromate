@@ -1,3 +1,5 @@
+import type { Settings } from "./settings";
+
 /** Whole paise only: ₹249.50 is 24950. */
 export type Paise = number;
 export type Id = string;
@@ -91,6 +93,8 @@ export interface OrderBase {
   rounds: Round[];
   discount: Discount | null;
   tip: Paise;
+  /** The rate when it was started, so a later change never alters its bill. Missing means 5%. */
+  gst?: number;
   /** Missing means one person pays the whole bill. */
   split?: Split;
   payments: Payment[];
@@ -108,4 +112,5 @@ export interface Database {
   tables: Table[];
   orders: Order[];
   nextOrderNumber: number;
+  settings: Settings;
 }

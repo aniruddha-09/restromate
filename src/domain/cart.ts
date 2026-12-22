@@ -28,13 +28,14 @@ export function checkCart(cart: CartLine[], menu: readonly MenuItem[]) {
 }
 
 /** Worked out by the same rules as the restaurant's own bills. */
-export function priceCart(lines: readonly CartLine[], menu: readonly MenuItem[]): Bill {
+export function priceCart(lines: readonly CartLine[], menu: readonly MenuItem[], gst?: number): Bill {
   return calculateBill({
     items: lines.map((l) => ({
       ...l, id: l.menuItemId, unitPrice: menu.find((d) => d.id === l.menuItemId)?.price ?? 0, status: "new", roundId: null,
     })),
     discount: null,
     tip: 0,
+    gst,
     payments: [],
   });
 }

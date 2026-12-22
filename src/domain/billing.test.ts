@@ -22,6 +22,12 @@ describe("calculateBill", () => {
     });
   });
 
+  it("uses the rate the order was started with, and 5% for older orders", () => {
+    expect(calculateBill(order([[10_000, 1]], { gst: 1800 }))).toMatchObject({ cgst: 900, sgst: 900, total: 11_800 });
+    expect(calculateBill(order([[10_000, 1]], { gst: 50 }))).toMatchObject({ cgst: 25, sgst: 25 });
+    expect(calculateBill(order([[10_000, 1]], { gst: 0 }))).toMatchObject({ cgst: 0, sgst: 0, total: 10_000 });
+    expect(calculateBill(order([[10_000, 1]])).total).toBe(10_500);
+  });
   it("takes the discount off before tax and leaves the tip untaxed", () => {
     const bill = calculateBill(order([[20_000, 1]], { discount: { kind: "percent", basisPoints: 1000 }, tip: 1000 }));
     expect(bill).toMatchObject({ discount: 2000, taxable: 18_000, cgst: 450, sgst: 450, total: 19_900 });

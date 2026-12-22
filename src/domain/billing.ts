@@ -1,8 +1,10 @@
-import { config } from "@/config";
 import { allocate, percentOf } from "./money";
+import { defaultSettings } from "./settings";
 import type { Discount, ItemShare, Order, OrderItem, Paise, Payment } from "./types";
 
 export interface Bill {
+  /** The rate in hundredths of a percent, before it is split into CGST and SGST. */
+  gst: number;
   items: OrderItem[];
   subtotal: Paise;
   discount: Paise;
@@ -23,17 +25,18 @@ export function discountAmount(subtotal: Paise, discount: Discount | null): Pais
 }
 
 /** Unsent and cancelled items are never billed. */
-export function calculateBill(order: Pick<Order, "items" | "discount" | "tip" | "payments">): Bill {
+export function calculateBill(order: Pick<Order, "items" | "discount" | "tip" | "payments" | "gst">): Bill {
   const items = order.items.filter((i) => i.status !== "draft" && i.status !== "cancelled");
   const subtotal = items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
   const discount = discountAmount(subtotal, order.discount);
   const taxable = subtotal - discount;
-  const cgst = percentOf(taxable, config.tax.cgst);
-  const sgst = percentOf(taxable, config.tax.sgst);
+  const gst = order.gst ?? defaultSettings.gst;
+  const cgst = percentOf(taxable, gst / 2);
+  const sgst = cgst;
   const total = taxable + cgst + sgst + order.tip;
   const paid = order.payments.reduce((sum, p) => sum + p.amount, 0);
   const due = Math.max(0, total - paid);
-  return { items, subtotal, discount, taxable, cgst, sgst, tip: order.tip, total, paid, due };
+  return { gst, items, subtotal, discount, taxable, cgst, sgst, tip: order.tip, total, paid, due };
 }
 
 export function splitEqually(total: Paise, people: number): Paise[] {

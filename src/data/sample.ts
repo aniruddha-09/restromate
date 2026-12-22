@@ -1,3 +1,4 @@
+import { defaultSettings } from "@/domain/settings";
 import type { Database, ItemStatus, Order, OrderBase, OrderSource, Time } from "@/domain/types";
 import { createStarter } from "./starter";
 
@@ -107,5 +108,5 @@ export function createSample(now: Time): Database {
           : null,
   }));
 
-  return { version: 1, menu, tables, orders, nextOrderNumber: 49 };
+  return { version: 1, menu, tables, orders, nextOrderNumber: 49, settings: defaultSettings };
 }

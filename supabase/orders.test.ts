@@ -517,7 +517,7 @@ describe("online ordering", () => {
 
   test("strangers see the menu and their own order, and nothing else", async () => {
     const [{ m }] = await db.as<{ m: Record<string, unknown> }>(null, "select public_menu($1) as m", [code]);
-    expect(Object.keys(m).sort()).toEqual(["menu", "name", "open"]);
+    expect(Object.keys(m).sort()).toEqual(["gst", "menu", "name", "open"]);
     expect((await db.as<{ m: unknown }>(null, "select public_menu('wrong') as m"))[0].m).toBeNull();
     const waiter = await device("waiter");
     await sendOne(waiter);
@@ -531,5 +531,82 @@ describe("online ordering", () => {
     const [{ w }] = await db.as<{ w: { orderCode: null } }>(ids.waiter, "select my_membership() as w");
     expect(w.orderCode).toBeNull();
     await expect(db.as(null, "select set_online_ordering(true)")).rejects.toThrow("permission denied");
+  });
+});
+
+describe("settings", () => {
+  const set = (gst: number, warning = 10, late = 20, who = ids.manager) =>
+    db.as(who, "select save_settings($1, $2, $3)", [gst, warning, late]);
+
+  test("a new GST rate reaches every device, and only new orders use it", async () => {
+    await device("manager");
+    const waiter = await device("waiter");
+    waiter.do("Seat", (d, c) => openTable(d, "table-1", 2, c));
+    await waiter.settled();
+    await set(1800, 5, 8);
+    await waiter.hear((d) => d.settings.gst === 1800);
+    expect(waiter.db().settings).toEqual({ gst: 1800, warningMinutes: 5, lateMinutes: 8 });
+    waiter.do("Seat", (d, c) => openTable(d, "table-2", 2, c));
+    await waiter.settled();
+    expect(waiter.db().orders.map((o) => o.gst)).toEqual([500, 1800]);
+    // The older order still works, at its own rate.
+    waiter.do("Add", (d, c) => addItem(d, { orderId: d.orders[0].id, menuItemId: "masala-chai", quantity: 1 }, c));
+    await waiter.settled();
+    expect((await device("manager")).db().orders[0]).toMatchObject({ gst: 500, items: [{ quantity: 1 }] });
+  });
+
+  test("a device that has not heard yet still starts the order at the new rate", async () => {
+    await device("manager");
+    const waiter = await device("waiter");
+    await set(1200);
+    waiter.do("Seat", (d, c) => openTable(d, "table-1", 2, c));
+    await waiter.settled();
+    expect(waiter.db().orders).toMatchObject([{ gst: 1200 }]);
+  });
+
+  test("a page from before the update is told to refresh, not left trying", async () => {
+    await device("manager");
+    const waiter = await device("waiter");
+    const { gst, ...old } = openTable(waiter.db(), "table-1", 2, { now: 1, newId: () => "old" }).orders[0];
+    expect(gst).toBe(500);
+    const save = () => db.as<{ v: number | null }>(ids.waiter, "select save_changes($1, $2::jsonb, 1, 2) as v", [
+      crypto.randomUUID(), JSON.stringify([{ kind: "order", id: "old", version: 0, data: old }]),
+    ]);
+    await set(1200);
+    await expect(save()).rejects.toThrow("Refresh this page");
+    await set(500);
+    expect((await save())[0].v).not.toBeNull();
+  });
+
+  test("nobody can change the rate of an order", async () => {
+    const manager = await device("manager");
+    manager.do("Seat", (d, c) => openTable(d, "table-1", 2, c));
+    await manager.settled();
+    manager.do("Cheat", (d) => ({ ...d, orders: d.orders.map((o) => ({ ...o, gst: 0 })) }));
+    await manager.settled();
+    expect((await device("waiter")).db().orders[0].gst).toBe(500);
+  });
+
+  test("customers see the rate and their order keeps it", async () => {
+    await device("manager");
+    await db.as(ids.manager, "select set_online_ordering(true)");
+    await set(0);
+    const [{ m }] = await db.as<{ m: { orderCode: string } }>(ids.manager, "select my_membership() as m");
+    const [{ shop }] = await db.as<{ shop: { gst: number; menu: { id: string; price: number }[] } }>(null, "select public_menu($1) as shop", [m.orderCode]);
+    expect(shop.gst).toBe(0);
+    const id = crypto.randomUUID();
+    await db.as(null, "select place_order($1, $2, 'Zoya', '98765 43210', $3::jsonb, $4)", [
+      m.orderCode, id, JSON.stringify([{ menuItemId: shop.menu[0].id, quantity: 1, note: "" }]), shop.menu[0].price,
+    ]);
+    await set(500);
+    const [{ t }] = await db.as<{ t: { order: Order } }>(null, "select track_order($1, $2) as t", [m.orderCode, id]);
+    expect(t.order.gst).toBe(0);
+  });
+
+  test("only a manager can change them, within sensible limits", async () => {
+    await expect(set(500, 10, 20, ids.cashier)).rejects.toThrow("Only a manager");
+    await expect(db.as(null, "select save_settings(500, 10, 20)")).rejects.toThrow("permission denied");
+    for (const gst of [-50, 4050, 525]) await expect(set(gst)).rejects.toThrow("between 0% and 40%");
+    for (const [warning, late] of [[0, 20], [20, 20], [30, 20], [10, 181]]) await expect(set(500, warning, late)).rejects.toThrow("longer than the warning");
   });
 });

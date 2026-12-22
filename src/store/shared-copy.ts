@@ -1,4 +1,5 @@
 import type { Catchup, RecordKind, StoredRecord } from "@/data/repository";
+import { defaultSettings } from "@/domain/settings";
 import type { Database, Id } from "@/domain/types";
 
 /** What the server is known to hold, before any change still on its way there. */
@@ -14,7 +15,7 @@ const kinds = Object.keys(lists) as RecordKind[];
 const keyOf = (kind: RecordKind, id: Id) => `${kind} ${id}`;
 
 export const emptyCopy: SharedCopy = {
-  db: { version: 1, menu: [], tables: [], orders: [], nextOrderNumber: 1 },
+  db: { version: 1, menu: [], tables: [], orders: [], nextOrderNumber: 1, settings: defaultSettings },
   revision: 0,
   versions: new Map(),
 };
@@ -26,7 +27,7 @@ export function catchUp(copy: SharedCopy, news: Catchup): SharedCopy {
   // An older answer can arrive after a newer one.
   if (news.revision < copy.revision) return copy;
   const versions = new Map(copy.versions);
-  const db: Database = { ...copy.db, nextOrderNumber: news.nextOrderNumber };
+  const db: Database = { ...copy.db, nextOrderNumber: news.nextOrderNumber, settings: news.settings ?? copy.db.settings };
   for (const kind of kinds) {
     const fresh = news.records.filter((r) => r.kind === kind && r.version > (versions.get(keyOf(kind, r.id)) ?? 0));
     if (fresh.length === 0) continue;
