@@ -6,7 +6,7 @@ import { isConnected } from "@/data/supabase";
 import type { Role } from "@/domain/access";
 
 type Account =
-  | { status: "loading" | "unconnected" | "signed-out" | "error" }
+  | { status: "loading" | "unconnected" | "signed-out" | "new-password" | "error" }
   /** Signed in. Membership is null until this person opens or joins a restaurant. */
   | { status: "signed-in"; membership: Membership | null };
 
@@ -37,6 +37,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     return accounts.onUserChange((id) => {
       if (id !== null && id === userId.current) return;
       userId.current = id;
+      if (id && accounts.mustChoosePassword(id)) return setAccount({ status: "new-password" });
       setAccount({ status: id ? "loading" : "signed-out" });
       // Supabase must finish this callback before it can answer anything else.
       setTimeout(() => void refresh());

@@ -221,6 +221,7 @@ Screens use the store, and the store uses `repository.ts`.
 - Joining needs the restaurant code and then a manager's approval, which sets the role. The code alone opens nothing.
 - A restaurant always keeps at least one manager. A manager can replace the code at any time.
 - Removing someone or changing their role reaches their device within a minute.
+- A forgotten password is replaced through an emailed link. The page never says whether an email has an account. The link asks for a new password before it opens anything, works once, and signs out that account's other devices within an hour.
 - The rules are database functions in `supabase/migrations`. The browser has no direct access to the tables.
 
 ## Motion

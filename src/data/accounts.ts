@@ -1,4 +1,5 @@
 import type { Role } from "@/domain/access";
+import { readResetLink, type ResetLink } from "./reset-link";
 import { supabase } from "./supabase";
 
 export interface Membership {
@@ -21,6 +22,8 @@ export interface StaffMember {
   role: Role | null;
 }
 
+export const MIN_PASSWORD = 8;
+
 /** A message that can be shown to staff as it is. */
 export class AccountError extends Error {}
 
@@ -35,9 +38,30 @@ const signInProblems: Record<string, string> = {
   validation_failed: "Check the email address.",
   email_not_confirmed: "Open the link in the email we sent you, then sign in.",
   over_request_rate_limit: "Too many tries. Wait a few minutes, then try again.",
-  over_email_send_rate_limit: "Too many new accounts just now. Try again in an hour.",
+  over_email_send_rate_limit: "Too many emails sent just now. Wait a while, then try again.",
+  email_address_not_authorized: "Password emails are not set up yet. Tell the person who runs this site.",
+  same_password: "That is your current password. Choose a different one.",
+  session_not_found: "This link has expired. Ask for a new one.",
   signup_disabled: "New accounts are turned off.",
 };
+
+function accountError(error: { code?: string; status?: number }): AccountError {
+  const known = signInProblems[error.code ?? ""];
+  if (known) return new AccountError(known);
+  return new AccountError(error.status && error.status >= 500 ? "The server could not do that. Try again in a few minutes." : OFFLINE);
+}
+
+// Who still has to choose a new password in this tab. Kept through a refresh.
+const CHOOSING = "new-password-for";
+let link: ResetLink | undefined;
+
+function openLink(): ResetLink {
+  if (link === undefined) {
+    link = readResetLink(window.location.hash);
+    if (link === "expired") window.history.replaceState(window.history.state, "", window.location.pathname);
+  }
+  return link;
+}
 
 /** Calls a database function whose messages are written for people to read. */
 export async function call<T>(name: string, values?: Record<string, unknown>): Promise<T> {
@@ -51,18 +75,42 @@ export async function call<T>(name: string, values?: Record<string, unknown>): P
 export const accounts = {
   /** Reports the signed-in user's id, or null, now and after every change. */
   onUserChange(listener: (userId: string | null) => void): () => void {
-    const { data } = supabase().auth.onAuthStateChange((_event, session) => listener(session?.user.id ?? null));
+    const opened = openLink();
+    const { data } = supabase().auth.onAuthStateChange((_event, session) => {
+      // Only the account the link belongs to, never one that was already signed in here.
+      if (session && opened && opened !== "expired" && session.access_token === opened.token) {
+        sessionStorage.setItem(CHOOSING, session.user.id);
+      }
+      if (!session) sessionStorage.removeItem(CHOOSING);
+      listener(session?.user.id ?? null);
+    });
     return () => data.subscription.unsubscribe();
   },
   async signIn(email: string, password: string): Promise<void> {
     const { error } = await supabase().auth.signInWithPassword({ email, password });
-    if (error) throw new AccountError(signInProblems[error.code ?? ""] ?? OFFLINE);
+    if (error) throw accountError(error);
   },
   /** Returns false if the person must confirm their email before signing in. */
   async signUp(email: string, password: string): Promise<boolean> {
     const { data, error } = await supabase().auth.signUp({ email, password });
-    if (error) throw new AccountError(signInProblems[error.code ?? ""] ?? OFFLINE);
+    if (error) throw accountError(error);
     return data.session !== null;
+  },
+  /** Emails a link. It says nothing about whether the account exists, so nobody can fish for emails. */
+  async sendResetLink(email: string): Promise<void> {
+    const { error } = await supabase().auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+    if (error) throw accountError(error);
+  },
+  /** True if this page was opened from a link that was too old or already used. */
+  openedExpiredLink: () => openLink() === "expired",
+  mustChoosePassword: (userId: string) => sessionStorage.getItem(CHOOSING) === userId,
+  async chooseNewPassword(password: string): Promise<void> {
+    const { error } = await supabase().auth.updateUser({ password });
+    if (error) throw accountError(error);
+    link = null;
+    sessionStorage.removeItem(CHOOSING);
+    // Someone who knew the old password must not stay signed in elsewhere.
+    await supabase().auth.signOut({ scope: "others" });
   },
   async signOut(): Promise<void> {
     // Only this device. The kitchen screen should stay on when a manager leaves.

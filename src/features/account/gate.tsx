@@ -8,6 +8,7 @@ import { redirectFor, type Role } from "@/domain/access";
 import { useAccount } from "./account-provider";
 import { Doorway } from "./doorway";
 import { JoinOrOpen, WaitingForApproval } from "./join";
+import { NewPassword } from "./new-password";
 import { SignIn } from "./sign-in";
 
 /**
@@ -34,6 +35,8 @@ export function Gate({ children }: { children: React.ReactNode }) {
       );
     case "signed-out":
       return <SignIn />;
+    case "new-password":
+      return <NewPassword />;
     case "signed-in":
       if (!account.membership) return <JoinOrOpen />;
       if (!account.membership.role) return <WaitingForApproval membership={account.membership} />;

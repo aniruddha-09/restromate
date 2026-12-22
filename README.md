@@ -35,6 +35,9 @@ Open http://localhost:3000 after connecting a database.
 3. In its sign-in settings, turn off "Confirm email". Supabase's built-in email only reaches your own team. Turn it back on once you add your own email service.
 4. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key. On a host such as Vercel, add the same two as environment variables, then deploy again.
 
+5. In Supabase, under **Authentication > URL Configuration**, set the Site URL to your site's address. Password links open there.
+6. Under **Authentication > Emails > SMTP Settings**, connect an email service. Until then, password emails only reach people in your Supabase organization, two an hour.
+
 The first person opens a restaurant and becomes its manager. Staff create their own accounts, enter the restaurant code, and wait for a manager to approve them and choose their role.
 
 | Role | Screens |
@@ -92,7 +95,6 @@ Everything works from the keyboard, and each drag has a button that does the sam
 - Tax rates and late times are set in `src/config.ts`, not in the app.
 - The late timers use each device's own clock.
 - Changes made without a connection wait in the open page, so closing it loses them.
-- There is no password reset until an email service is added.
 - Payments are recorded only. No money moves, and there are no refunds.
 - Takeaway and online orders are for pickup only. There is no delivery, and customers pay when they collect.
 - Customers are not asked to prove their phone number. To limit pranks, one number can have 3 orders waiting for an answer, and a restaurant 20.
