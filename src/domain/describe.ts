@@ -2,12 +2,20 @@ import { calculateBill } from "./billing";
 import { formatMoney } from "./money";
 import { tableState, type TableState } from "./status";
 import { minutesBetween, urgency, waitingSince } from "./timing";
-import type { Database, Order, Table, Time } from "./types";
+import type { Category, Database, Order, Table, Time } from "./types";
 
 export const typeNames: Record<Order["type"], string> = {
   "dine-in": "Dine-in",
   takeaway: "Takeaway",
   online: "Online",
+};
+
+export const categoryNames: Record<Category, string> = {
+  starters: "Starters",
+  mains: "Mains",
+  breads: "Breads",
+  rice: "Rice",
+  drinks: "Drinks and sides",
 };
 
 const clock = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit" });
@@ -21,7 +29,8 @@ export function tableNumbers(tableIds: readonly string[], tables: readonly Table
 }
 
 export function orderTitle(order: Order, tables: readonly Table[]): string {
-  return order.type === "dine-in" ? `Table ${tableNumbers(order.tableIds, tables)}` : order.customer;
+  if (order.type !== "dine-in") return order.customer;
+  return `Table ${order.closed?.tables ?? tableNumbers(order.tableIds, tables)}`;
 }
 
 /** What a waiter sees on the floor: the table state, plus the two that need them to act. */

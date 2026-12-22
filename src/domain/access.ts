@@ -13,7 +13,7 @@ export const roleDetails: Record<Role, string> = {
   waiter: "Tables and taking orders",
   kitchen: "Kitchen tickets and sold-out dishes",
   cashier: "Bills, payments and receipts",
-  manager: "Every screen, and staff",
+  manager: "Every screen, staff and setup",
 };
 
 export interface ScreenLink {
@@ -29,6 +29,7 @@ export const screens: ScreenLink[] = [
   { href: "/kitchen", name: "Kitchen", roles: ["manager", "kitchen"] },
   { href: "/billing", name: "Billing", roles: ["manager", "cashier"] },
   { href: "/staff", name: "Staff", roles: ["manager"] },
+  { href: "/setup", name: "Setup", roles: ["manager"] },
 ];
 
 const isWithin = (path: string, href: string) => path === href || path.startsWith(`${href}/`);

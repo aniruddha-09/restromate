@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Button } from "@/components/button";
 import { accounts } from "@/data/accounts";
-import { Doorway, Field, Form } from "./form";
+import { Field, Form } from "@/components/form";
+import { Doorway } from "./doorway";
 
 const MIN_PASSWORD = 8;
 

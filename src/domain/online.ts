@@ -54,9 +54,10 @@ export function receiveOnlineOrder(
   return { ...db, nextOrderNumber: db.nextOrderNumber + 1, orders: [...db.orders, order] };
 }
 
-export function soldOutItems(db: Database, order: Order): string[] {
+/** Dishes that sold out, or left the menu, after the customer ordered. */
+export function unavailableItems(db: Database, order: Order): string[] {
   return order.items
-    .filter((i) => i.status === "draft" && db.menu.find((m) => m.id === i.menuItemId)?.soldOut)
+    .filter((i) => i.status === "draft" && db.menu.find((m) => m.id === i.menuItemId)?.soldOut !== false)
     .map((i) => i.name);
 }
 
@@ -64,8 +65,8 @@ export function soldOutItems(db: Database, order: Order): string[] {
 export function acceptOnlineOrder(db: Database, orderId: Id, prepMinutes: number, ctx: Context): Database {
   const order = pendingOrder(db, orderId);
   if (!Number.isInteger(prepMinutes) || prepMinutes < 1) throw new RuleError("Choose a prep time.");
-  const gone = soldOutItems(db, order);
-  if (gone.length > 0) throw new RuleError(`${gone.join(" and ")} sold out, so this order cannot be accepted.`);
+  const gone = unavailableItems(db, order);
+  if (gone.length > 0) throw new RuleError(`${gone.join(" and ")} sold out or left the menu, so this order cannot be accepted.`);
   const round = { id: ctx.newId(), number: 1, sentAt: ctx.now };
   const acceptance: Acceptance = { state: "accepted", prepMinutes };
   return replace(db, {

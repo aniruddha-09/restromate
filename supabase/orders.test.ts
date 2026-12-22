@@ -4,6 +4,7 @@ import { createStarter } from "@/data/starter";
 import {
   adjustBill, addItem, freeTable, joinTables, openTable, recordPayment, requestBill, sendToKitchen, setItemStatus, setSoldOut,
 } from "@/domain/actions";
+import { placeTable, removeTable, saveDish, saveTable } from "@/domain/setup";
 import type { Database, Order } from "@/domain/types";
 import { createAppStore } from "@/store/create-store";
 import { createTestDatabase } from "./test-database";
@@ -317,5 +318,54 @@ describe("who may change what", () => {
     waiter.do("Free", (d, c) => freeTable(d, orderAt(d, "table-1").id, { ...c, now: c.now - 2 * 86_400_000 }));
     await waiter.settled();
     expect((await device("cashier")).db().orders).toHaveLength(0);
+  });
+
+  test("setup belongs to the manager, and reaches everyone", async () => {
+    const manager = await device("manager");
+    const waiter = await device("waiter");
+    const chai = { name: "Cutting Chai", category: "drinks", price: 2_000, veg: true } as const;
+    await refused(waiter, (d, c) => saveDish(d, chai, c));
+    await refused(waiter, (d) => removeTable(d, "table-3"));
+    await refused(waiter, (d) => placeTable(d, "table-3", { x: 0, y: 7 }));
+    manager.do("Dish", (d, c) => saveDish(d, chai, c));
+    manager.do("Swap", (d) => placeTable(d, "table-1", { x: 1, y: 0 }));
+    manager.do("Remove", (d) => removeTable(d, "table-3"));
+    await manager.settled();
+    await waiter.hear((d) => d.tables.length === 11 && d.menu.some((m) => m.name === "Cutting Chai"));
+    expect(waiter.db().tables.find((t) => t.id === "table-2")!.position).toEqual({ x: 0, y: 0 });
+    manager.store.getState().undoLast();
+    await manager.settled();
+    await waiter.hear((d) => d.tables.length === 12);
+  });
+
+  test("a table cannot be removed while a waiter is seating guests at it", async () => {
+    const manager = await device("manager");
+    const waiter = await device("waiter");
+    waiter.do("Seat", (d, c) => openTable(d, "table-1", 2, c));
+    await waiter.settled();
+    manager.do("Remove", (d) => removeTable(d, "table-1"));
+    await manager.settled();
+    expect(manager.notice()).toContain("Table 1 is in use");
+  });
+
+  test("two managers cannot give two tables one number or one place", async () => {
+    const [a, b] = [await device("manager"), await device("manager")];
+    const add = (x: number, number: number) => (d: Database, c: Parameters<typeof saveTable>[2]) =>
+      saveTable(d, { number, seats: 2, shape: "square", position: { x, y: 6 } }, c);
+    a.do("Add", add(0, 20));
+    b.do("Add", add(1, 20));
+    await Promise.all([a.settled(), b.settled()]);
+    a.do("Add", add(2, 21));
+    b.do("Add", add(2, 22));
+    await Promise.all([a.settled(), b.settled()]);
+    expect((await device("cashier")).db().tables).toHaveLength(14);
+  });
+
+  test("only a manager can rename the restaurant", async () => {
+    await db.as(ids.manager, "select rename_restaurant('  Saffron ')");
+    const [{ m }] = await db.as<{ m: { restaurantName: string } }>(ids.waiter, "select my_membership() as m");
+    expect(m.restaurantName).toBe("Saffron");
+    await expect(db.as(ids.waiter, "select rename_restaurant('Mine')")).rejects.toThrow("Only a manager");
+    await expect(db.as(ids.manager, "select rename_restaurant(' ')")).rejects.toThrow("1 to 60");
   });
 });

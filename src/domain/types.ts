@@ -95,7 +95,8 @@ export interface OrderBase {
   payments: Payment[];
   createdAt: Time;
   billRequestedAt: Time | null;
-  closed: { reason: "paid" | "cancelled"; at: Time } | null;
+  /** Tables is their numbers at the time, such as "5 + 9". */
+  closed: { reason: "paid" | "cancelled"; at: Time; tables?: string } | null;
 }
 
 export type Order = OrderBase & OrderSource;

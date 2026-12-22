@@ -1,6 +1,7 @@
 import { createStore } from "zustand/vanilla";
 import { AccessLostError, RefusedError, type Repository } from "@/data/repository";
 import { RuleError, type Context } from "@/domain/actions";
+import { checkTables } from "@/domain/setup";
 import type { Database } from "@/domain/types";
 import { applyUndo, createUndo, type UndoEntry } from "@/domain/undo";
 import { accepted, catchUp, changesTo, emptyCopy, type SharedCopy } from "./shared-copy";
@@ -251,6 +252,7 @@ export function createAppStore(repository: Repository, { starter, onAccessLost, 
         get().run(`Undone: ${entry.label}`, (db) => {
           const next = applyUndo(db, entry);
           if (!next) throw new RuleError("This has changed since, so it cannot be undone.");
+          checkTables(next);
           return next;
         });
       },

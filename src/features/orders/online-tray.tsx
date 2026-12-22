@@ -8,7 +8,7 @@ import { Icon } from "@/components/icon";
 import { orderTotal } from "@/domain/board";
 import { countOf } from "@/domain/describe";
 import { formatMoney } from "@/domain/money";
-import { acceptOnlineOrder, rejectOnlineOrder, soldOutItems } from "@/domain/online";
+import { acceptOnlineOrder, rejectOnlineOrder, unavailableItems } from "@/domain/online";
 import { minutesBetween } from "@/domain/timing";
 import type { Database, Id, Order } from "@/domain/types";
 import { useApp, useNow } from "@/store/provider";
@@ -32,7 +32,7 @@ export function OnlineTray({ db, orders }: { db: Database; orders: Order[] }) {
           <ul className="flex flex-col gap-3">
             <AnimatePresence initial={false} mode="popLayout">
               {orders.map((order) => {
-                const gone = soldOutItems(db, order);
+                const gone = unavailableItems(db, order);
                 const waited = minutesBetween(order.createdAt, now);
                 if (order.type !== "online") return null;
                 return (
@@ -60,7 +60,7 @@ export function OnlineTray({ db, orders }: { db: Database; orders: Order[] }) {
                         <li key={item.id}>
                           <span className="text-tomato">{item.quantity}</span> {item.name}
                           {item.note && <span className="font-bold text-tomato">, {item.note.toLowerCase()}</span>}
-                          {gone.includes(item.name) && <strong className="text-tomato"> (sold out)</strong>}
+                          {gone.includes(item.name) && <strong className="text-tomato"> (not available)</strong>}
                         </li>
                       ))}
                     </ul>

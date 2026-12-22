@@ -10,9 +10,11 @@ import { Button } from "@/components/button";
 import { Dialog } from "@/components/dialog";
 import { Quantity } from "@/components/quantity";
 import { Screen } from "@/components/screen";
+import { ScreenState } from "@/components/screen-state";
 import { TableTile } from "@/components/table-tile";
 import { joinTables, moveTable, openTable } from "@/domain/actions";
 import { countOf, describeTable, formatTime, orderTitle } from "@/domain/describe";
+import { inFloorOrder } from "@/domain/setup";
 import type { Database, Id, Table } from "@/domain/types";
 import { useApp, useNow } from "@/store/provider";
 
@@ -62,11 +64,14 @@ function Floor({ db, now }: { db: Database; now: number }) {
   }
 
   const table = seating ? find(seating) : undefined;
+  if (db.tables.length === 0) {
+    return <ScreenState title="No tables yet" text="A manager can add tables in Setup." />;
+  }
   return (
     <div className="mx-auto max-w-2xl px-5 pt-5 pb-28">
       <DndContext id={dndId} sensors={sensors} onDragEnd={drop}>
         <ul className="grid grid-cols-3 gap-3 sm:gap-5">
-          {db.tables.map((t) => (
+          {inFloorOrder(db.tables).map((t) => (
             <li
               key={t.id}
               className={t.shape === "long" ? "col-span-2" : ""}

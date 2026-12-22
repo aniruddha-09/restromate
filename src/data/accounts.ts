@@ -67,6 +67,7 @@ export const accounts = {
   membership: () => call<Membership | null>("my_membership"),
   createRestaurant: (restaurant: string, person: string) =>
     call<void>("create_restaurant", { restaurant_name: restaurant, person_name: person }),
+  renameRestaurant: (name: string) => call<void>("rename_restaurant", { new_name: name }),
   joinRestaurant: (code: string, person: string) => call<void>("join_restaurant", { code, person_name: person }),
   cancelRequest: () => call<void>("cancel_request"),
   staff: () => call<StaffMember[]>("list_staff"),

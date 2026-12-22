@@ -1,6 +1,6 @@
 # Restromate: data model and rules
 
-Direction chosen: the rail. All seven stages are built. Accounts and shared orders were added on Supabase after that.
+Direction chosen: the rail. All seven stages are built. Accounts, shared orders and manager setup were added on Supabase after that.
 
 ## Main idea
 
@@ -63,7 +63,8 @@ interface OrderBase {
   payments: Payment[];
   createdAt: Time;
   billRequestedAt: Time | null;
-  closed: { reason: "paid" | "cancelled"; at: Time } | null;
+  // tables: their numbers when it closed, so renumbering never alters an old receipt
+  closed: { reason: "paid" | "cancelled"; at: Time; tables?: string } | null;
 }
 
 type Order = OrderBase & (
@@ -138,6 +139,15 @@ Undo restores the previous saved state; it is not a backward status change. An o
 - Accepting sets a prep time and starts the kitchen timer. An order with a sold-out dish cannot be accepted.
 - Rejecting needs a reason. Both can be undone.
 
+## Setup
+
+- Only managers can change dishes, prices, tables, the floor layout and the restaurant name.
+- Food keeps the name and price it was ordered at. More of the same dish after a price change is a separate line at the new price.
+- A dish that leaves the menu cannot be sent to the kitchen. Food already sent carries on as normal.
+- A table in use cannot be removed or renumbered. Closed orders remember their table numbers.
+- The floor is three places wide, and a long table takes two. A table moved onto another swaps with it. The database refuses two tables with the same number or place.
+- Dragging is a shortcut. Every table also has a Move button.
+
 ## Live sync
 
 - Each dish, table and order is one row in Supabase, holding the JSON described above. Every save raises the restaurant's revision and stamps it on the rows it wrote.
@@ -166,11 +176,12 @@ src/
     tables/[id]/order/page.tsx take an order
     kitchen/page.tsx
     billing/[[...order]]/page.tsx  one bill, or the list
+    setup/                     menu, tables and restaurant name
   features/                    screen-specific components
-    orders/  tables/  kitchen/  billing/
+    orders/  tables/  kitchen/  billing/  account/  setup/
   components/                  shared: Ticket, Button, StatusLabel, Dialog
   domain/                      plain TypeScript with unit tests, no React
-    types.ts  actions.ts  status.ts  billing.ts  kitchen.ts  board.ts  undo.ts
+    types.ts  actions.ts  status.ts  billing.ts  kitchen.ts  board.ts  setup.ts  undo.ts
   data/
     repository.ts              the interface the store depends on
     shared-repository.ts       Supabase, with live updates

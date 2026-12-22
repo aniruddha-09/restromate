@@ -1,4 +1,5 @@
 import { billShares, calculateBill, splitByItem } from "./billing";
+import { tableNumbers } from "./describe";
 import { canChangeStatus } from "./status";
 import type { Database, Discount, Id, ItemStatus, Order, OrderItem, Paise, Payment, Split, Time } from "./types";
 
@@ -44,8 +45,10 @@ function closeIfSettled(db: Database, order: Order, now: Time): Database {
   return settled ? closeOrder(db, order, now) : replaceOrder(db, order);
 }
 
-function closeOrder(db: Database, order: Order, now: Time): Database {
-  const next = replaceOrder(db, { ...order, closed: { reason: "paid", at: now } });
+function closeOrder(db: Database, order: Order, now: Time, reason: "paid" | "cancelled" = "paid"): Database {
+  // The table may be renumbered or removed later, and an old receipt must not change.
+  const tables = order.type === "dine-in" ? { tables: tableNumbers(order.tableIds, db.tables) } : {};
+  const next = replaceOrder(db, { ...order, closed: { reason, at: now, ...tables } });
   return {
     ...next,
     tables: next.tables.map((t) => (t.orderId === order.id ? { ...t, orderId: null } : t)),
@@ -96,7 +99,10 @@ export function addItem(
   }
   const note = input.note?.trim() ?? "";
   const same = order.items.find(
-    (i) => i.status === "draft" && i.menuItemId === dish.id && i.note === note,
+    (i) =>
+      i.status === "draft" && i.menuItemId === dish.id && i.note === note &&
+      // After a menu change, more of the same dish is a line of its own at the new price.
+      i.name === dish.name && i.unitPrice === dish.price,
   );
   const items: OrderItem[] = same
     ? order.items.map((i) =>
@@ -123,6 +129,8 @@ export function sendToKitchen(db: Database, orderId: Id, ctx: Context): Database
   const order = editableOrder(db, orderId);
   const drafts = order.items.filter((i) => i.status === "draft");
   if (drafts.length === 0) throw new RuleError("There is nothing new to send.");
+  const removed = drafts.find((i) => !db.menu.some((m) => m.id === i.menuItemId));
+  if (removed) throw new RuleError(`${removed.name} is no longer on the menu. Remove it to send the order.`);
   const gone = drafts.find((i) => db.menu.find((m) => m.id === i.menuItemId)?.soldOut);
   if (gone) throw new RuleError(`${gone.name} has just sold out. Remove it to send the order.`);
   const round = { id: ctx.newId(), number: order.rounds.length + 1, sentAt: ctx.now };
@@ -294,7 +302,9 @@ export function updateDraft(
   }
   const note = input.note.trim();
   const twin = order.items.find(
-    (i) => i !== item && i.status === "draft" && i.menuItemId === item.menuItemId && i.note === note,
+    (i) =>
+      i !== item && i.status === "draft" && i.menuItemId === item.menuItemId && i.note === note &&
+      i.name === item.name && i.unitPrice === item.unitPrice,
   );
   const quantity = input.quantity + (twin?.quantity ?? 0);
   return replaceOrder(db, {
@@ -388,9 +398,5 @@ export function freeTable(db: Database, orderId: Id, ctx: Context): Database {
   if (order.items.some((i) => i.status !== "draft" && i.status !== "cancelled")) {
     throw new RuleError("Food has been sent for this table, so it needs a bill.");
   }
-  const next = replaceOrder(db, { ...order, closed: { reason: "cancelled", at: ctx.now } });
-  return {
-    ...next,
-    tables: next.tables.map((t) => (t.orderId === orderId ? { ...t, orderId: null } : t)),
-  };
+  return closeOrder(db, order, ctx.now, "cancelled");
 }

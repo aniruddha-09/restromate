@@ -38,9 +38,9 @@ The first person opens a restaurant and becomes its manager. Staff create their 
 | Waiter | Tables and orders |
 | Kitchen | Kitchen |
 | Cashier | Billing |
-| Manager | Every screen, and staff |
+| Manager | Every screen, staff and setup |
 
-A new restaurant starts with 30 dishes and 12 tables, so you can take an order straight away.
+A new restaurant starts with 30 dishes and 12 tables, so you can take an order straight away. Change them under **Setup**.
 
 ## Try this
 
@@ -55,6 +55,7 @@ A new restaurant starts with 30 dishes and 12 tables, so you can take an order s
 - **Waiter:** floor plan with live table states, menu search, notes, and moving or joining tables.
 - **Kitchen:** large tickets, late warnings at 10 and 20 minutes, a "Cook together" count of repeated dishes, and sold-out switches.
 - **Manager:** a five-column board, search and filters, and online orders to accept or reject.
+- **Setup:** dishes, prices, tables, floor layout and the restaurant name. Changes reach every device, and never alter food already ordered.
 - **Cashier:** discount, GST, tip, equal or by-item splits, cash with change, card or UPI, and an 80 mm receipt.
 
 ## How it is built
@@ -77,7 +78,7 @@ Everything works from the keyboard, and each drag has a button that does the sam
 
 ## Limits
 
-- The menu, prices and tables cannot be edited in the app yet.
+- Tax rates and late times are set in `src/config.ts`, not in the app.
 - The late timers use each device's own clock.
 - Changes made without a connection wait in the open page, so closing it loses them.
 - There is no password reset until an email service is added.

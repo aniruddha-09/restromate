@@ -4,7 +4,8 @@ import { useState } from "react";
 import { Button } from "@/components/button";
 import { accounts, type Membership } from "@/data/accounts";
 import { useAccount } from "./account-provider";
-import { Doorway, Field, Form, Problem, useAttempt } from "./form";
+import { Field, Form, Problem, useAttempt } from "@/components/form";
+import { Doorway } from "./doorway";
 
 const tab =
   "min-h-13 flex-1 border-b-4 border-transparent text-2xl font-bold aria-pressed:border-ink";

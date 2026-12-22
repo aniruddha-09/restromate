@@ -5,18 +5,11 @@ import { Icon } from "@/components/icon";
 import { ScreenState } from "@/components/screen-state";
 import { VegMark } from "@/components/veg-mark";
 import { addItem } from "@/domain/actions";
+import { categoryNames } from "@/domain/describe";
 import { formatMoney } from "@/domain/money";
 import { categories, type Category, type MenuItem, type Order } from "@/domain/types";
 import { useApp } from "@/store/provider";
 import type { DishChoice } from "./dish-dialog";
-
-const names: Record<Category, string> = {
-  starters: "Starters",
-  mains: "Mains",
-  breads: "Breads",
-  rice: "Rice",
-  drinks: "Drinks and sides",
-};
 
 export function MenuPicker({
   menu,
@@ -66,7 +59,7 @@ export function MenuPicker({
           </button>
           {(["all", ...categories] as const).map((c) => (
             <button key={c} type="button" aria-pressed={category === c && !words} onClick={() => { setCategory(c); setSearch(""); }} className={chip}>
-              {c === "all" ? "All" : names[c]}
+              {c === "all" ? "All" : categoryNames[c]}
             </button>
           ))}
         </div>
@@ -74,15 +67,15 @@ export function MenuPicker({
       {groups.length === 0 && (
         <div className="pt-6">
           <ScreenState
-            title="No dish found"
-            text={vegOnly ? "Nothing veg matches. Try another spelling, or turn off veg only." : "Try another spelling or fewer letters."}
+            title={menu.length === 0 ? "The menu is empty" : "No dish found"}
+            text={menu.length === 0 ? "A manager can add dishes in Setup." : vegOnly ? "Nothing veg matches. Try another spelling, or turn off veg only." : "Try another spelling or fewer letters."}
           />
         </div>
       )}
       <div className="flex flex-col gap-5 px-4 pt-4 lg:px-0">
         {groups.map((group) => (
           <section key={group.category}>
-            <h2 className="mb-2 text-2xl font-bold">{names[group.category]}</h2>
+            <h2 className="mb-2 text-2xl font-bold">{categoryNames[group.category]}</h2>
             <ul className="grid bg-paper px-4 md:grid-cols-2 md:gap-x-8">
               {group.dishes.map((dish) => (
                 <DishRow key={dish.id} dish={dish} order={order} onChoose={onChoose} />

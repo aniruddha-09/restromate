@@ -6,7 +6,7 @@ import { Button } from "@/components/button";
 import { ScreenFallback } from "@/components/screen-state";
 import { redirectFor, type Role } from "@/domain/access";
 import { useAccount } from "./account-provider";
-import { Doorway } from "./form";
+import { Doorway } from "./doorway";
 import { JoinOrOpen, WaitingForApproval } from "./join";
 import { SignIn } from "./sign-in";
 

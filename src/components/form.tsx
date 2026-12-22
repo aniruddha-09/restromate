@@ -1,27 +1,10 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Button } from "@/components/button";
-import { Icon } from "@/components/icon";
 import { AccountError } from "@/data/accounts";
-
-/** A page made of one ticket hanging from the rail, for everything before the app itself. */
-export function Doorway({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <>
-      <header className="bg-ink px-4 py-4 text-paper sm:px-8">
-        <p className="text-4xl leading-none font-bold">Restromate</p>
-      </header>
-      <div className="rail relative z-10 h-4 sm:h-6" />
-      <main className="mx-auto w-full max-w-md px-4 pb-16">
-        <div className="bg-paper px-5 pt-8 pb-6 shadow-ticket sm:px-7">
-          <h1 className="mb-5 border-b-2 border-ink pb-4 text-4xl leading-none font-bold">{title}</h1>
-          {children}
-        </div>
-      </main>
-    </>
-  );
-}
+import { RuleError } from "@/domain/actions";
+import { Button } from "./button";
+import { Icon } from "./icon";
 
 export function Field({ label, hint, ...props }: { label: string; hint?: string } & React.ComponentProps<"input">) {
   const id = useId();
@@ -50,8 +33,9 @@ export function useAttempt() {
     try {
       await work();
     } catch (error) {
-      if (!(error instanceof AccountError)) console.error(error);
-      setProblem(error instanceof AccountError ? error.message : "That did not work. Try again.");
+      const readable = error instanceof AccountError || error instanceof RuleError;
+      if (!readable) console.error(error);
+      setProblem(readable ? error.message : "That did not work. Try again.");
     } finally {
       setBusy(false);
     }

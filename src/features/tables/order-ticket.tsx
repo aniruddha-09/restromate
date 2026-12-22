@@ -6,7 +6,7 @@ import { Button } from "@/components/button";
 import { Icon, type IconName } from "@/components/icon";
 import { freeTable, hasUnservedFood, removeItem, requestBill, sendToKitchen, setItemStatus } from "@/domain/actions";
 import { formatMoney } from "@/domain/money";
-import type { Database, Id, ItemStatus, Order, OrderItem } from "@/domain/types";
+import type { Database, Id, ItemStatus, MenuItem, Order, OrderItem } from "@/domain/types";
 import { useApp } from "@/store/provider";
 import type { DishChoice } from "./dish-dialog";
 import { TablePicker } from "./table-picker";
@@ -73,15 +73,7 @@ export function OrderTicket({
           <ul>
             {drafts.map((item) => (
               <Line key={item.id} item={item}>
-                <Button
-                  aria-label={`Change ${item.name}`}
-                  onClick={() => {
-                    const dish = db.menu.find((m) => m.id === item.menuItemId);
-                    if (dish) onEdit({ dish, item });
-                  }}
-                >
-                  Change
-                </Button>
+                <ChangeButton item={item} dish={db.menu.find((m) => m.id === item.menuItemId)} onEdit={onEdit} />
                 <RemoveButton label={`Remove ${item.name}`} onClick={() => remove(item)} />
               </Line>
             ))}
@@ -186,4 +178,9 @@ function Line({ item, children }: { item: OrderItem; children: React.ReactNode }
       {children}
     </li>
   );
+}
+
+function ChangeButton({ item, dish, onEdit }: { item: OrderItem; dish?: MenuItem; onEdit: (choice: DishChoice) => void }) {
+  if (!dish) return <strong className="text-tomato">Off the menu</strong>;
+  return <Button aria-label={`Change ${item.name}`} onClick={() => onEdit({ dish, item })}>Change</Button>;
 }
