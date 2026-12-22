@@ -14,6 +14,7 @@
     "@dnd-kit/core": "^6.3.1",
     "@fontsource/barlow": "^5.3.1",
     "@fontsource/barlow-condensed": "^5.3.1",
+    "@supabase/supabase-js": "^2.121.0",
     "motion": "^15.0.3",
     "next": "16.5.3",
     "react": "19.3.1",
@@ -21,6 +22,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22.20.8",
     "@types/react": "^19",

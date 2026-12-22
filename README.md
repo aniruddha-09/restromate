@@ -22,7 +22,25 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. There is no account or server to set up. Data is saved in your browser, and "Reset demo" restores the sample restaurant.
+Open http://localhost:3000 after connecting a database.
+
+## Connect the database
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. In its SQL editor, run each file in `supabase/migrations`, in order.
+3. In its sign-in settings, turn off "Confirm email". Supabase's built-in email only reaches your own team. Turn it back on once you add your own email service.
+4. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key. On a host such as Vercel, add the same two as environment variables, then deploy again.
+
+The first person opens a restaurant and becomes its manager. Staff create their own accounts, enter the restaurant code, and wait for a manager to approve them and choose their role.
+
+| Role | Screens |
+|---|---|
+| Waiter | Tables and orders |
+| Kitchen | Kitchen |
+| Cashier | Billing |
+| Manager | Every screen, and staff |
+
+Orders are still sample data saved in each browser. Moving them to the shared database is the next step.
 
 ## Try this
 
@@ -41,12 +59,13 @@ Open http://localhost:3000. There is no account or server to set up. Data is sav
 
 ## How it is built
 
-Next.js, React, TypeScript, Tailwind CSS, Motion, dnd-kit and Zustand.
+Next.js, React, TypeScript, Supabase, Tailwind CSS, Motion, dnd-kit and Zustand.
 
 - **Rules are plain functions.** `src/domain` has no React in it, so every rule is unit tested on its own.
 - **Money is whole paise.** Splits hand out the leftover paise, so the shares always equal the total.
 - **Order status is worked out, not stored.** It comes from the dishes, so an order and its dishes cannot disagree.
 - **Undo is per change.** It reverses only what you did, and refuses if someone has changed the same order since.
+- **Access is decided in the database.** The browser can only call a few checked functions, so changing the address or the code in a browser gives nobody a new role. The tests run those rules in a real Postgres.
 - **Storage is one file.** Screens never touch `localStorage`. Adding a server means writing another `src/data/repository.ts` implementation.
 
 See [PLAN.md](PLAN.md) for the data model and every rule.
@@ -57,9 +76,10 @@ Everything works from the keyboard, and each drag has a button that does the sam
 
 ## Limits
 
-- It is a demo for one browser. Tabs stay in step with each other, but separate devices do not.
+- Accounts are shared, but orders are not yet. Tabs stay in step with each other, and separate devices do not.
+- There is no password reset until an email service is added.
 - Payments are recorded only. No money moves, and there are no refunds.
-- There is no login, and takeaway orders cannot be created by hand yet.
+- Takeaway orders cannot be created by hand yet.
 - If two tabs change the same order at the same instant, the last one wins.
 
 ## Commands

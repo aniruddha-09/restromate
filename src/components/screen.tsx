@@ -3,18 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useId, useRef } from "react";
+import { screensFor } from "@/domain/access";
 import type { Database } from "@/domain/types";
+import { useMember } from "@/features/account/account-provider";
+import { AccountMenu } from "@/features/account/account-menu";
 import { useApp } from "@/store/provider";
 import { Button } from "./button";
 import { Icon } from "./icon";
 import { ScreenState, TicketSkeleton } from "./screen-state";
-
-const roles = [
-  { href: "/orders", name: "Manager" },
-  { href: "/tables", name: "Waiter" },
-  { href: "/kitchen", name: "Kitchen" },
-  { href: "/billing", name: "Cashier" },
-];
 
 /** The frame around every screen: header, steel rail, and the loading and error states. */
 export function Screen({
@@ -35,6 +31,7 @@ export function Screen({
   const db = useApp((s) => s.db);
   const reset = useApp((s) => s.reset);
   const pathname = usePathname();
+  const links = screensFor(useMember().role);
   const main = useRef<HTMLElement>(null);
   const mainId = useId();
 
@@ -65,21 +62,21 @@ export function Screen({
         {!back && (
           <div className="flex flex-wrap items-center gap-2">
             {actions}
-            <nav aria-label="Role" className="-ml-2 flex sm:ml-0">
-              {roles.map((role) => (
-                <Link
-                  key={role.href}
-                  href={role.href}
-                  aria-current={pathname.startsWith(role.href) ? "page" : undefined}
-                  className="flex min-h-11 items-center px-2 font-semibold sm:px-3 underline-offset-8 aria-[current=page]:underline aria-[current=page]:decoration-3"
-                >
-                  {role.name}
-                </Link>
-              ))}
-            </nav>
-            <Button look="onDark" className="max-sm:px-3" onClick={reset}>
-              <span>Reset<span className="max-sm:sr-only"> demo</span></span>
-            </Button>
+            {links.length > 1 && (
+              <nav aria-label="Screens" className="-ml-2 flex flex-wrap sm:ml-0">
+                {links.map((screen) => (
+                  <Link
+                    key={screen.href}
+                    href={screen.href}
+                    aria-current={pathname.startsWith(screen.href) ? "page" : undefined}
+                    className="flex min-h-11 items-center px-2 font-semibold sm:px-3 underline-offset-8 aria-[current=page]:underline aria-[current=page]:decoration-3"
+                  >
+                    {screen.name}
+                  </Link>
+                ))}
+              </nav>
+            )}
+            <AccountMenu onReset={reset} />
           </div>
         )}
       </header>

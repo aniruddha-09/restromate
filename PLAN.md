@@ -176,6 +176,14 @@ src/
 
 Screens use the store, and the store uses `repository.ts`. Moving to Supabase later means adding one new repository file.
 
+## Accounts and roles
+
+- One person belongs to one restaurant. Opening a restaurant makes you its manager.
+- Joining needs the restaurant code and then a manager's approval, which sets the role. The code alone opens nothing.
+- A restaurant always keeps at least one manager. A manager can replace the code at any time.
+- Removing someone or changing their role reaches their device within a minute.
+- The rules are database functions in `supabase/migrations`. The browser has no direct access to the tables.
+
 ## Motion
 
 - Motion shows a change of place or state: tickets slide onto the kitchen rail, glide between board columns, and a paid receipt feeds out.
