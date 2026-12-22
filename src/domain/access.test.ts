@@ -11,6 +11,8 @@ test("staff are sent home from screens that are not theirs", () => {
   expect(redirectFor("kitchen", "/tables/table-3/order")).toBe("/kitchen");
   expect(redirectFor("cashier", "/staff")).toBe("/billing");
   expect(redirectFor("waiter", "/setup/tables")).toBe("/tables");
+  expect(redirectFor("kitchen", "/takeaway")).toBe("/kitchen");
+  expect(redirectFor("cashier", "/takeaway/order-1")).toBeNull();
   expect(redirectFor("waiter", "/tables/table-3/order")).toBeNull();
 });
 

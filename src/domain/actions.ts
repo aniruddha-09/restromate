@@ -18,13 +18,13 @@ function findOrder(db: Database, orderId: Id): Order {
   return order;
 }
 
-function openOrder(db: Database, orderId: Id): Order {
+export function openOrder(db: Database, orderId: Id): Order {
   const order = findOrder(db, orderId);
   if (order.closed) throw new RuleError(`Order ${order.number} is closed and cannot be changed.`);
   return order;
 }
 
-function editableOrder(db: Database, orderId: Id): Order {
+export function editableOrder(db: Database, orderId: Id): Order {
   const order = openOrder(db, orderId);
   if (order.payments.length > 0) {
     throw new RuleError(`Order ${order.number} has a payment, so its items cannot be changed.`);
@@ -32,7 +32,7 @@ function editableOrder(db: Database, orderId: Id): Order {
   return order;
 }
 
-function replaceOrder(db: Database, order: Order): Database {
+export function replaceOrder(db: Database, order: Order): Database {
   return { ...db, orders: db.orders.map((o) => (o.id === order.id ? order : o)) };
 }
 
@@ -45,7 +45,7 @@ function closeIfSettled(db: Database, order: Order, now: Time): Database {
   return settled ? closeOrder(db, order, now) : replaceOrder(db, order);
 }
 
-function closeOrder(db: Database, order: Order, now: Time, reason: "paid" | "cancelled" = "paid"): Database {
+export function closeOrder(db: Database, order: Order, now: Time, reason: "paid" | "cancelled" = "paid"): Database {
   // The table may be renumbered or removed later, and an old receipt must not change.
   const tables = order.type === "dine-in" ? { tables: tableNumbers(order.tableIds, db.tables) } : {};
   const next = replaceOrder(db, { ...order, closed: { reason, at: now, ...tables } });

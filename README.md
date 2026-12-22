@@ -35,9 +35,9 @@ The first person opens a restaurant and becomes its manager. Staff create their 
 
 | Role | Screens |
 |---|---|
-| Waiter | Tables and orders |
+| Waiter | Tables and takeaway |
 | Kitchen | Kitchen |
-| Cashier | Billing |
+| Cashier | Billing and takeaway |
 | Manager | Every screen, staff and setup |
 
 A new restaurant starts with 30 dishes and 12 tables, so you can take an order straight away. Change them under **Setup**.
@@ -54,7 +54,8 @@ A new restaurant starts with 30 dishes and 12 tables, so you can take an order s
 
 - **Waiter:** floor plan with live table states, menu search, notes, and moving or joining tables.
 - **Kitchen:** large tickets, late warnings at 10 and 20 minutes, a "Cook together" count of repeated dishes, and sold-out switches.
-- **Manager:** a five-column board, search and filters, and online orders to accept or reject.
+- **Manager:** a five-column board with search and filters.
+- **Takeaway:** orders at the counter or by phone, with a pickup time, paid before or after the food is made.
 - **Setup:** dishes, prices, tables, floor layout and the restaurant name. Changes reach every device, and never alter food already ordered.
 - **Cashier:** discount, GST, tip, equal or by-item splits, cash with change, card or UPI, and an 80 mm receipt.
 
@@ -83,7 +84,9 @@ Everything works from the keyboard, and each drag has a button that does the sam
 - Changes made without a connection wait in the open page, so closing it loses them.
 - There is no password reset until an email service is added.
 - Payments are recorded only. No money moves, and there are no refunds.
-- Takeaway orders cannot be created by hand yet.
+- Takeaway is for pickup only. There is no delivery.
+- Nothing sends in online orders yet. The rules and the screen to accept or reject them are built and tested, ready for a customer ordering page.
+- Customer names and phone numbers stay in the database with their orders. Nothing deletes them automatically.
 
 ## Commands
 

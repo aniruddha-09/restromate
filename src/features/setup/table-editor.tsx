@@ -15,7 +15,7 @@ import { FLOOR_WIDTH, inFloorOrder, nextTableNumber, placeTable, removeTable, sa
 import type { Database, Id, Table } from "@/domain/types";
 import { useApp } from "@/store/provider";
 import { focusSoon } from "./focus";
-import { useCheckedRun } from "./use-checked-run";
+import { useCheckedRun } from "@/store/use-checked-run";
 
 type Spot = Table["position"];
 const spotId = ({ x, y }: Spot) => `spot-${x}-${y}`;

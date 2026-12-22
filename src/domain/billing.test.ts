@@ -7,7 +7,7 @@ const sum = (parts: number[]) => parts.reduce((a, b) => a + b, 0);
 
 function order(lines: [price: number, quantity: number, status?: ItemStatus][], extra: Partial<OrderBase> = {}): Order {
   return {
-    id: "o", number: 1, type: "takeaway", customer: "Test",
+    id: "o", number: 1, type: "takeaway", customer: "Test", phone: "", pickupAt: null,
     items: lines.map(([unitPrice, quantity, status = "served"], i) => ({
       id: `i${i}`, menuItemId: `m${i}`, name: `Dish ${i}`, unitPrice, quantity, note: "", status, roundId: "r",
     })),

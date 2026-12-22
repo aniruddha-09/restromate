@@ -7,30 +7,17 @@ import { Screen } from "@/components/screen";
 import { ScreenState } from "@/components/screen-state";
 import { columnOf, isPending, matchesSearch } from "@/domain/board";
 import { countOf, orderTitle, typeNames } from "@/domain/describe";
-import { receiveOnlineOrder } from "@/domain/online";
 import type { Database, Order } from "@/domain/types";
 import { useApp } from "@/store/provider";
 import { Board } from "./board";
 import { OnlineTray } from "./online-tray";
-import { sampleOnlineOrder } from "./sample-order";
 
 export function OrdersScreen() {
   const db = useApp((s) => s.db);
-  const run = useApp((s) => s.run);
   return (
     <Screen
       title="Orders"
       subtitle={db ? summary(db) : "Loading"}
-      actions={
-        <Button
-          look="onDark"
-          onClick={() =>
-            run("Sample online order added", (d, ctx) => receiveOnlineOrder(d, sampleOnlineOrder(d.menu), ctx))
-          }
-        >
-          Demo: simulate online order
-        </Button>
-      }
     >
       {(ready) => <Orders db={ready} />}
     </Screen>
@@ -79,7 +66,7 @@ function Orders({ db }: { db: Database }) {
           />
         </div>
         <div role="group" aria-label="Order type" className="flex flex-wrap gap-2">
-          {filters.map((f) => (
+          {filters.filter((f) => f !== "online" || db.orders.some((o) => o.type === f)).map((f) => (
             <button
               key={f}
               type="button"
@@ -99,7 +86,7 @@ function Orders({ db }: { db: Database }) {
         <div className="py-6">
           <ScreenState
             title={onBoard.length === 0 ? "No orders yet" : "No orders found"}
-            text={onBoard.length === 0 ? "Orders appear here once a waiter sends them to the kitchen." : "Try another word, or show every order again."}
+            text={onBoard.length === 0 ? "Orders appear here once they are sent to the kitchen." : "Try another word, or show every order again."}
           >
             {onBoard.length > 0 && (
               <Button look="primary" size="large" onClick={() => { setFilter("all"); setSearch(""); }}>Show all orders</Button>

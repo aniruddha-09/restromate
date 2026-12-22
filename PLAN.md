@@ -1,6 +1,6 @@
 # Restromate: data model and rules
 
-Direction chosen: the rail. All seven stages are built. Accounts, shared orders and manager setup were added on Supabase after that.
+Direction chosen: the rail. All seven stages are built. Accounts, shared orders, manager setup and takeaway were added on Supabase after that.
 
 ## Main idea
 
@@ -69,7 +69,7 @@ interface OrderBase {
 
 type Order = OrderBase & (
   | { type: "dine-in"; tableIds: Id[]; guests: number }
-  | { type: "takeaway"; customer: string }
+  | { type: "takeaway"; customer: string; phone: string; pickupAt: Time | null }
   | { type: "online"; customer: string; fulfilment: "pickup" | "delivery"; acceptance: Acceptance }
 );
 
@@ -133,7 +133,17 @@ Undo restores the previous saved state; it is not a backward status change. An o
 - An order reaches Paid only when its bill is settled.
 - The Paid column shows the ten most recent orders. Cancelled and rejected orders are listed below the board with their reason.
 
+## Takeaway
+
+- Waiters, cashiers and managers can take an order. A name is needed; a phone number and pickup time are optional.
+- It can be paid at any time after it is sent. It closes once it is both paid and picked up, so an unpaid pickup stays on the list.
+- It is handed over whole, once every dish is ready.
+- It can be cancelled at any stage until money is taken, for a customer who never comes.
+- The database lets a cashier change food on takeaway orders only.
+
 ## Online orders
+
+Nothing creates these yet. They are ready for a customer ordering page.
 
 - A new online order waits above the board. Its items stay unsent, so the kitchen sees nothing until it is accepted.
 - Accepting sets a prep time and starts the kitchen timer. An order with a sold-out dish cannot be accepted.
@@ -155,7 +165,7 @@ Undo restores the previous saved state; it is not a backward status change. An o
 - Every save has its own id, so a retry after a lost answer changes nothing.
 - Devices hear about changes from Supabase Realtime, and also check from time to time in case a message is lost.
 - Undo reverses only what that device changed, and refuses if someone has changed the same order since. An action that closes a paid order cannot be undone.
-- The database also checks roles: the kitchen can change only cooking status and sold-out dishes, waiters cannot touch money, cashiers cannot touch food, and nobody can change a paid order or remove a payment.
+- The database also checks roles: the kitchen can change only cooking status and sold-out dishes, waiters cannot touch money, cashiers cannot touch the food at a table, and nobody can change a paid order or remove a payment.
 
 ## Money rules
 
@@ -176,12 +186,14 @@ src/
     tables/[id]/order/page.tsx take an order
     kitchen/page.tsx
     billing/[[...order]]/page.tsx  one bill, or the list
+    takeaway/page.tsx          the list, and [id]/page.tsx for one order
     setup/                     menu, tables and restaurant name
   features/                    screen-specific components
-    orders/  tables/  kitchen/  billing/  account/  setup/
+    orders/  tables/  kitchen/  billing/  account/  setup/  takeaway/
+    ordering/                  the menu and order ticket, shared by tables and takeaway
   components/                  shared: Ticket, Button, StatusLabel, Dialog
   domain/                      plain TypeScript with unit tests, no React
-    types.ts  actions.ts  status.ts  billing.ts  kitchen.ts  board.ts  setup.ts  undo.ts
+    types.ts  actions.ts  status.ts  billing.ts  kitchen.ts  board.ts  setup.ts  takeaway.ts  undo.ts
   data/
     repository.ts              the interface the store depends on
     shared-repository.ts       Supabase, with live updates

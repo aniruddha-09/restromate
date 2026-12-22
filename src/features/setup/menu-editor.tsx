@@ -15,7 +15,7 @@ import { removeDish, saveDish } from "@/domain/setup";
 import { categories, type Category, type MenuItem } from "@/domain/types";
 import { useApp } from "@/store/provider";
 import { focusSoon } from "./focus";
-import { useCheckedRun } from "./use-checked-run";
+import { useCheckedRun } from "@/store/use-checked-run";
 
 const ADD = "add-dish";
 

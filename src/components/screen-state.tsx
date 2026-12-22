@@ -2,13 +2,13 @@
 export function ScreenState({
   title,
   text,
-  heading: Heading = "h3",
+  heading: Heading = "h2",
   children,
 }: {
   title: string;
   text: string;
   /** "h1" when this is the whole page. */
-  heading?: "h1" | "h3";
+  heading?: "h1" | "h2";
   children?: React.ReactNode;
 }) {
   return (

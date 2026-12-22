@@ -75,7 +75,7 @@ export type Acceptance =
 
 export type OrderSource =
   | { type: "dine-in"; tableIds: Id[]; guests: number }
-  | { type: "takeaway"; customer: string }
+  | { type: "takeaway"; customer: string; phone: string; pickupAt: Time | null }
   | {
       type: "online";
       customer: string;

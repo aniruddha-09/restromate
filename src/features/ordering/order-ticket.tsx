@@ -1,15 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { Button } from "@/components/button";
 import { Icon, type IconName } from "@/components/icon";
-import { freeTable, hasUnservedFood, removeItem, requestBill, sendToKitchen, setItemStatus } from "@/domain/actions";
+import { removeItem, sendToKitchen, setItemStatus } from "@/domain/actions";
 import { formatMoney } from "@/domain/money";
-import type { Database, Id, ItemStatus, MenuItem, Order, OrderItem } from "@/domain/types";
+import type { Database, ItemStatus, MenuItem, Order, OrderItem } from "@/domain/types";
 import { useApp } from "@/store/provider";
 import type { DishChoice } from "./dish-dialog";
-import { TablePicker } from "./table-picker";
 
 const stages: Record<Exclude<ItemStatus, "draft">, [string, IconName]> = {
   new: ["In the queue", "bell"],
@@ -22,26 +20,28 @@ const stages: Record<Exclude<ItemStatus, "draft">, [string, IconName]> = {
 export function OrderTicket({
   db,
   order,
-  tableId,
   title,
+  home,
+  children,
   onEdit,
   onAddDishes,
 }: {
   db: Database;
   order: Order;
-  tableId: Id;
   title: string;
+  home: string;
+  children: React.ReactNode;
   onEdit: (choice: DishChoice) => void;
   onAddDishes: () => void;
 }) {
   const router = useRouter();
   const run = useApp((s) => s.run);
-  const [picking, setPicking] = useState<"move" | "join" | null>(null);
 
   const drafts = order.items.filter((i) => i.status === "draft");
   const sent = order.items.filter((i) => i.status !== "draft");
   const live = sent.filter((i) => i.status !== "cancelled");
-  const ready = sent.filter((i) => i.status === "ready");
+  // A takeaway is handed over whole, not dish by dish.
+  const ready = order.type === "dine-in" ? sent.filter((i) => i.status === "ready") : [];
   const total = [...drafts, ...live].reduce((sum, i) => sum + i.quantity * i.unitPrice, 0);
 
   const serve = (items: OrderItem[], label: string) =>
@@ -84,7 +84,7 @@ export function OrderTicket({
             className="mt-4 w-full"
             onClick={() => {
               const done = run(`${title}'s order is in the kitchen`, (d, ctx) => sendToKitchen(d, order.id, ctx), { undoable: true });
-              if (done) router.push("/tables");
+              if (done) router.push(home);
             }}
           >
             Send to kitchen
@@ -102,8 +102,8 @@ export function OrderTicket({
           </div>
           <ul>
             {sent.map((item) => (
-              <Line key={item.id} item={item}>
-                {item.status === "ready" && (
+              <Line key={item.id} item={item} takeaway={order.type !== "dine-in"}>
+                {ready.includes(item) && (
                   <Button aria-label={`Serve ${item.name}`} onClick={() => serve([item], `${item.name} served`)}>Serve</Button>
                 )}
                 {(item.status === "new" || item.status === "cooking") && order.payments.length === 0 && (
@@ -122,32 +122,7 @@ export function OrderTicket({
         </p>
       )}
 
-      <div className="mt-2 grid grid-cols-2 gap-2 border-t border-dashed border-perforation pt-4">
-        {live.length > 0 && (
-          <Button
-            className="col-span-2"
-            size="large"
-            disabled={order.billRequestedAt !== null || hasUnservedFood(order)}
-            onClick={() => run(`${title} needs the bill`, (d, ctx) => requestBill(d, order.id, ctx), { undoable: true })}
-          >
-            <Icon name="receipt" />
-            {hasUnservedFood(order) ? "Bill, once all is served" : order.billRequestedAt === null ? "Ask for the bill" : "Bill requested"}
-          </Button>
-        )}
-        <Button onClick={() => setPicking("move")}><Icon name="move" />Move table</Button>
-        <Button onClick={() => setPicking("join")}><Icon name="join" />Join table</Button>
-        {live.length === 0 && (
-          <Button
-            className="col-span-2"
-            onClick={() => {
-              if (run(`${title} is free`, (d, ctx) => freeTable(d, order.id, ctx), { undoable: true })) router.push("/tables");
-            }}
-          >
-            Guests left, free the table
-          </Button>
-        )}
-      </div>
-      {picking && <TablePicker kind={picking} db={db} order={order} tableId={tableId} onClose={() => setPicking(null)} />}
+      <div className="mt-2 grid grid-cols-2 gap-2 border-t border-dashed border-perforation pt-4">{children}</div>
     </div>
   );
 }
@@ -160,7 +135,7 @@ function RemoveButton({ label, onClick }: { label: string; onClick: () => void }
   );
 }
 
-function Line({ item, children }: { item: OrderItem; children: React.ReactNode }) {
+function Line({ item, takeaway = false, children }: { item: OrderItem; takeaway?: boolean; children: React.ReactNode }) {
   const cancelled = item.status === "cancelled";
   return (
     <li className="flex min-h-15 items-center gap-2 border-b border-dashed border-perforation py-1.5">
@@ -171,7 +146,7 @@ function Line({ item, children }: { item: OrderItem; children: React.ReactNode }
         {item.status !== "draft" && (
           <span className={`flex items-center gap-1.5 ${item.status === "ready" ? "font-bold" : ""}`}>
             <Icon name={stages[item.status][1]} />
-            {stages[item.status][0]}
+            {takeaway && item.status === "ready" ? "Ready" : takeaway && item.status === "served" ? "Picked up" : stages[item.status][0]}
           </span>
         )}
       </span>

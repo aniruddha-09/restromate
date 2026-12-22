@@ -54,9 +54,9 @@ export function BoardTicket({ db, order, now }: { db: Database; order: Order; no
       {unsent > 0 && <p className="px-4 pt-1">More not sent yet</p>}
       <div className="mx-4 mt-2 flex min-h-11 items-center justify-between border-t border-dashed border-perforation">
         <strong className="text-2xl">{formatMoney(orderTotal(order))}</strong>
-        {order.type === "dine-in" && !order.closed && (
+        {order.type !== "online" && !order.closed && (
           <Link
-            href={`/tables/${order.tableIds[0]}/order`}
+            href={order.type === "dine-in" ? `/tables/${order.tableIds[0]}/order` : `/takeaway/${order.id}`}
             draggable={false}
             aria-label={`Open ${title}`}
             className="flex min-h-11 min-w-11 items-center justify-end font-semibold underline underline-offset-4"

@@ -63,7 +63,7 @@ export function createSample(now: Time): Database {
       ["Kadai Paneer", 1, "served"], ["Butter Naan", 6, "served"], ["Jeera Rice", 2, "served"],
     ], { billRequestedAt: now - 2 * MINUTE }),
     // ₹210 + ₹50 = ₹260, plus ₹6.50 CGST and ₹6.50 SGST.
-    order(40, 55, { type: "takeaway", customer: "Imran" }, [
+    order(40, 55, { type: "takeaway", customer: "Imran", phone: "", pickupAt: null }, [
       ["Chole Bhature", 1, "served"], ["Masala Chai", 1, "served"],
     ], {
       payments: [{
@@ -75,7 +75,7 @@ export function createSample(now: Time): Database {
       ["Butter Naan", 2, "cooking"], ["Paneer Tikka Masala", 1, "cooking", "Less spicy"],
       ["Dal Makhani", 1, "cooking"],
     ]),
-    order(42, 18, { type: "takeaway", customer: "Farah" }, [
+    order(42, 18, { type: "takeaway", customer: "Farah", phone: "", pickupAt: null }, [
       ["Veg Pulao", 1, "ready"], ["Fresh Lime Soda", 2, "ready"],
     ]),
     order(43, 13, {
@@ -86,7 +86,7 @@ export function createSample(now: Time): Database {
       ["Butter Naan", 2, "cooking"], ["Kadai Paneer", 1, "cooking", "No onion"],
     ]),
     order(45, 3, at(9, 2), [["Butter Naan", 2, "cooking"], ["Tandoori Chicken", 1, "cooking"]]),
-    order(46, 0, { type: "takeaway", customer: "Arjun" }, [["Masala Dosa", 3, "new"]]),
+    order(46, 0, { type: "takeaway", customer: "Arjun", phone: "", pickupAt: null }, [["Masala Dosa", 3, "new"]]),
     order(47, 1, at(3, 2), [["Samosa Chaat", 1, "draft"], ["Masala Chai", 2, "draft"]]),
     order(48, 2, {
       type: "online", customer: "Nisha", fulfilment: "pickup", acceptance: { state: "pending" },

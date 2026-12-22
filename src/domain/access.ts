@@ -10,9 +10,9 @@ export const roleNames: Record<Role, string> = {
 };
 
 export const roleDetails: Record<Role, string> = {
-  waiter: "Tables and taking orders",
+  waiter: "Tables, takeaway and taking orders",
   kitchen: "Kitchen tickets and sold-out dishes",
-  cashier: "Bills, payments and receipts",
+  cashier: "Bills, payments and takeaway",
   manager: "Every screen, staff and setup",
 };
 
@@ -28,6 +28,7 @@ export const screens: ScreenLink[] = [
   { href: "/tables", name: "Tables", roles: ["manager", "waiter"] },
   { href: "/kitchen", name: "Kitchen", roles: ["manager", "kitchen"] },
   { href: "/billing", name: "Billing", roles: ["manager", "cashier"] },
+  { href: "/takeaway", name: "Takeaway", roles: ["manager", "waiter", "cashier"] },
   { href: "/staff", name: "Staff", roles: ["manager"] },
   { href: "/setup", name: "Setup", roles: ["manager"] },
 ];

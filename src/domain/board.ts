@@ -78,23 +78,27 @@ export function orderTotal(order: Order): Paise {
   }).total;
 }
 
-/** When an accepted online order was promised, or null for every other order. */
+/** When the customer was told it would be ready, or null if no time was given. */
 export function promisedAt(order: Order): Time | null {
+  if (order.type === "takeaway") return order.pickupAt;
   if (order.type !== "online" || order.acceptance.state !== "accepted" || !order.rounds[0]) return null;
   return order.rounds[0].sentAt + order.acceptance.prepMinutes * 60_000;
 }
 
+/** Without its spaces, so typing the number either way finds it. */
+const phoneOf = (order: Order) => (order.type === "takeaway" ? order.phone.replace(/\D/g, "") : "");
+
 /**
  * Every word must match something: number, table, customer, dish or note.
- * Numbers match whole, so "table 9" does not also find order 39.
+ * Short numbers match whole, so "table 9" does not also find order 39.
  */
 export function matchesSearch(order: Order, tables: readonly Table[], search: string): boolean {
-  const text = [order.number, orderTitle(order, tables), ...order.items.flatMap((i) => [i.name, i.note])]
+  const text = [order.number, orderTitle(order, tables), phoneOf(order), ...order.items.flatMap((i) => [i.name, i.note])]
     .join(" ")
     .toLowerCase();
   const whole = new Set(text.split(/\s+/));
   return search
     .toLowerCase()
     .split(/\s+/)
-    .every((word) => (/^\d+$/.test(word) ? whole.has(word) : text.includes(word)));
+    .every((word) => (/^\d{1,4}$/.test(word) ? whole.has(word) : text.includes(word)));
 }

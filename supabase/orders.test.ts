@@ -5,6 +5,7 @@ import {
   adjustBill, addItem, freeTable, joinTables, openTable, recordPayment, requestBill, sendToKitchen, setItemStatus, setSoldOut,
 } from "@/domain/actions";
 import { placeTable, removeTable, saveDish, saveTable } from "@/domain/setup";
+import { cancelTakeaway, startTakeaway } from "@/domain/takeaway";
 import type { Database, Order } from "@/domain/types";
 import { createAppStore } from "@/store/create-store";
 import { createTestDatabase } from "./test-database";
@@ -367,5 +368,42 @@ describe("who may change what", () => {
     expect(m.restaurantName).toBe("Saffron");
     await expect(db.as(ids.waiter, "select rename_restaurant('Mine')")).rejects.toThrow("Only a manager");
     await expect(db.as(ids.manager, "select rename_restaurant(' ')")).rejects.toThrow("1 to 60");
+  });
+
+  test("a cashier can run a takeaway order, and still not touch a table's food", async () => {
+    await device("manager");
+    const waiter = await device("waiter");
+    await sendOne(waiter);
+    const [cashier, kitchen] = [await device("cashier"), await device("kitchen")];
+    const details = { customer: "Meena", phone: "", pickupAt: null };
+    const mine = (d: Database) => d.orders.find((o) => o.type === "takeaway")!;
+    cashier.do("Start", (d, c) => startTakeaway(d, details, c));
+    cashier.do("Add", (d, c) => addItem(d, { orderId: mine(d).id, menuItemId: "butter-naan", quantity: 1 }, c));
+    cashier.do("Send", (d, c) => sendToKitchen(d, mine(d).id, c));
+    cashier.do("Pay", (d, c) => recordPayment(d, { orderId: mine(d).id, method: "upi", amount: 6_300 }, c));
+    await cashier.settled();
+    expect(cashier.notice()).toBe("Pay");
+    await kitchen.hear((d) => mine(d)?.payments.length === 1);
+    for (const status of ["cooking", "ready"] as const) {
+      kitchen.do(status, (d, c) => setItemStatus(d, { orderId: mine(d).id, itemIds: [mine(d).items[0].id], status }, c));
+    }
+    await kitchen.settled();
+    await waiter.hear((d) => mine(d)?.items[0].status === "ready");
+    waiter.do("Picked up", (d, c) => setItemStatus(d, { orderId: mine(d).id, itemIds: [mine(d).items[0].id], status: "served" }, c));
+    await waiter.settled();
+    await cashier.hear((d) => mine(d).closed?.reason === "paid");
+
+    await refused(cashier, (d) => ({ ...d, orders: d.orders.map((o) => ({ ...o, payments: [] })) }));
+    await refused(cashier, (d, c) => addItem(d, dish(d, "table-1", "butter-naan"), c));
+    // Calling a table's order a takeaway must not open it up.
+    await refused(cashier, (d) => ({
+      ...d,
+      orders: d.orders.map((o) => (o.type === "dine-in" ? ({ ...o, type: "takeaway", customer: "x", phone: "", pickupAt: null } as Order) : o)),
+    }));
+    await refused(kitchen, (d, c) => startTakeaway(d, details, c));
+    cashier.do("Start", (d, c) => startTakeaway(d, details, c));
+    cashier.do("Cancel", (d, c) => cancelTakeaway(d, d.orders[d.orders.length - 1].id, c));
+    await cashier.settled();
+    expect(cashier.notice()).toBe("Cancel");
   });
 });
