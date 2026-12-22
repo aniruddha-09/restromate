@@ -1,4 +1,4 @@
-# Pass
+# Restromate
 
 A restaurant order system with one screen for each job. A waiter sends an order, it slides onto the kitchen rail, the manager follows it on a board, and the cashier splits the bill and prints the receipt. Every open tab stays in step.
 

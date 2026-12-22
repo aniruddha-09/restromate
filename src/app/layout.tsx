@@ -9,7 +9,7 @@ import { NoticeBar } from "@/components/notice-bar";
 import { StoreProvider } from "@/store/provider";
 
 export const metadata: Metadata = {
-  title: "Pass",
+  title: "Restromate",
   description: "Orders, tables, kitchen and billing for one restaurant, on one live system.",
 };
 

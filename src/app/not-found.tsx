@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ScreenState } from "@/components/screen-state";
 
-export const metadata: Metadata = { title: "Page not found, Pass" };
+export const metadata: Metadata = { title: "Page not found, Restromate" };
 
 export default function NotFound() {
   return (

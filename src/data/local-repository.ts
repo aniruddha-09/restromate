@@ -1,6 +1,7 @@
 import type { Database } from "@/domain/types";
 import type { Repository } from "./repository";
 
+// The app was first called Pass. Changing this key would lose saved orders.
 const KEY = "pass:database";
 
 let channel: BroadcastChannel | undefined;

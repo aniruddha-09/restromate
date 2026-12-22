@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { ScreenFallback } from "@/components/screen-state";
 import { TakeOrder } from "@/features/tables/take-order";
 
-export const metadata: Metadata = { title: "Order, Pass" };
+export const metadata: Metadata = { title: "Order, Restromate" };
 
 export default function Page() {
   return (

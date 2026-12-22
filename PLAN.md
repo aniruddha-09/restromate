@@ -1,4 +1,4 @@
-# Pass: data model and rules
+# Restromate: data model and rules
 
 Direction chosen: the rail. All seven stages are built.
 
